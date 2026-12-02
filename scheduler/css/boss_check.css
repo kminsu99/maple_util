@@ -275,7 +275,11 @@
     background: var(--border);
 }
 
-/* 묶기 칸: 체크박스 / 묶음 보스는 [×] (묶음에서 빼기) */
+/* 묶기 칸: 체크박스 / 묶음 보스는 [×] (묶음에서 빼기), [묶기]를 눌렀을 때만 표시 */
+.boss-table:not(.is-picking) .col-pick {
+    display: none;
+}
+
 .boss-table th.col-pick,
 .boss-table td.col-pick {
     width: 1px;

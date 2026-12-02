@@ -36,11 +36,14 @@
     // 묶기 선택 (저장 안 함): { [프로파일 이름]: Set(행 키) }
     const pickSets = {};
     const picks = (name) => (pickSets[name] = pickSets[name] || new Set());
+    // 묶기 중인 프로파일 이름 (저장 안 함)
+    const pickMode = new Set();
+    const picking = (name) => pickMode.has(name);
 
     function render() {
         if (view === 'profile' && !state.profiles[state.activeProfile]) view = 'summary';
         if (!BcView.VIEWS[view]) view = 'summary';
-        const ctx = { state, view, live, picks };
+        const ctx = { state, view, live, picks, picking };
         $menu.innerHTML = BcView.menuHtml(ctx);
         destroySortables();
         $view.innerHTML = BcView.VIEWS[view](ctx);
@@ -174,7 +177,20 @@
             p.rows[k].group = gid;
         });
         set.clear();
+        pickMode.delete(p.name);
         commit();
+    }
+
+    // 묶기 시작 · 취소: 묶기 칸 표시 전환 (취소하면 고른 보스도 비움)
+    function setPicking(el, on) {
+        const p = profileOf(el);
+        if (!p) return;
+        if (on) pickMode.add(p.name);
+        else {
+            pickMode.delete(p.name);
+            picks(p.name).clear();
+        }
+        render();
     }
 
     function leaveGroup(el) {
@@ -366,6 +382,8 @@
         detail: toggleRatePop,
         'my-pick': pickMyRate,
         'order-reset': resetOrder,
+        'group-start': (el) => setPicking(el, true),
+        'group-cancel': (el) => setPicking(el, false),
         'group-make': makeGroup,
         'group-leave': leaveGroup,
         'group-ungroup': ungroup,

@@ -4,7 +4,9 @@
  *  - 표시 항목(보스 한 줄 또는 묶음)마다 tbody 하나: 끌기 단위, 묶음은 머리 줄 + 보스 줄
  * 의존: util.js, difficulty.js, boss_check/bc_data.js, bc_boss_key.js, bc_group.js, bc_estimate.js
  *
- * ctx = { state, view, live, picks }  (live: BcLive.create 결과, picks(프로파일 이름) → 묶기 선택한 행 키 Set)
+ * ctx = { state, view, live, picks, picking }
+ *  - live: BcLive.create 결과, picks(프로파일 이름) → 묶기 선택한 행 키 Set
+ *  - picking(프로파일 이름) → 묶기 중이면 true (아니면 묶기 칸 숨김)
  */
 (function () {
     'use strict';
@@ -237,10 +239,16 @@
                     <div class="empty">${msg || '인게임 스케줄러에 등록된 주간 · 월간 보스가 없습니다.'}</div>
                 </div>`;
         }
+        const picking = ctx.picking(p.name);
+        // 묶기: 누르면 묶기 칸(체크박스 · 묶음에서 빼기)이 나타나고 [묶기 완료] · [취소]
+        const groupBtns = picking
+            ? `<button type="button" class="btn btn-sm is-primary" data-act="group-make" title="왼쪽 칸에서 고른 보스를 묶음으로 (묶음 보스를 같이 고르면 그 묶음에 추가)">묶기 완료</button>
+                <button type="button" class="btn btn-sm" data-act="group-cancel">취소</button>`
+            : '<button type="button" class="btn btn-sm" data-act="group-start" title="묶을 보스를 고르는 칸 표시">묶기</button>';
         const resetBtn = `
             <span class="sched-tools">
                 <button type="button" class="btn btn-sm" data-act="order-reset" title="보스 순서를 기본 순서(배율 낮은 순)로 되돌림">순서초기화</button>
-                <button type="button" class="btn btn-sm" data-act="group-make" title="왼쪽 칸에서 고른 보스를 묶음으로 (묶음 보스를 같이 고르면 그 묶음에 추가)">묶기</button>
+                ${groupBtns}
             </span>`;
         const totals = `
             <span class="grow"></span>
@@ -252,7 +260,7 @@
             <div class="sched">
                 ${staleHtml(info)}
                 <div class="table-scroll">
-                    <table class="boss-table">
+                    <table class="boss-table${picking ? ' is-picking' : ''}">
                         <thead>
                             <tr class="group-row">
                                 <th colspan="11" class="sched-title">${title(totals, resetBtn)}</th>
