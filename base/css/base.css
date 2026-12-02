@@ -65,7 +65,7 @@ input[type="number"]::-webkit-outer-spin-button {
     margin: 0;
 }
 
-/* ── 테마 전환 버튼 (우상단 구석, base_js/theme.js) ── */
+/* ── 테마 전환 버튼 (우상단 구석, base/js/theme.js) ── */
 .theme-btn {
     position: absolute;
     top: 8px;

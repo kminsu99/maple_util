@@ -2,7 +2,7 @@
  * <head>에서 먼저 불러 저장된 테마를 바로 적용한다 (깜빡임 방지).
  * Calc · scheduler 공용. 한 페이지에서 바꾸면 다른 페이지도 같은 테마로 열린다.
  * 저장: localStorage 'maple_util_theme' = "dark" | "light" (JSON 형식)
- * 색상: base_css/dark.css · base_css/light.css
+ * 색상: base/css/dark.css · base/css/light.css
  * 기본값: 다크
  */
 (function () {

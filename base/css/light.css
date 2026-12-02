@@ -1,5 +1,5 @@
 /* ── 라이트 모드 ──
- * <html data-theme="light"> 일 때 적용 (base_js/theme.js의 [☀ 라이트] 버튼).
+ * <html data-theme="light"> 일 때 적용 (base/js/theme.js의 [☀ 라이트] 버튼).
  * dark.css의 변수를 같은 이름으로 덮어쓴다.
  */
 :root[data-theme="light"] {
