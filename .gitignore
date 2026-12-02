@@ -8,6 +8,7 @@
 *.zip
 *.py
 *.bat
+*.noupload
 
 #기타
 tools/
