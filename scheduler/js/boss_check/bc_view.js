@@ -174,7 +174,7 @@
             </span>`;
     }
 
-    // 묶음 머리 줄: (끌기) | 클리어(모두 클리어면 체크) | 접기 · 이름 · n/m | … | 묶음 예상시간(보스 합) | 묶음시간(분) | [편집]
+    // 묶음 머리 줄: (끌기) | 클리어(모두 클리어면 체크) | 접기 · 이름 · n/m | [편집](내 배율 칸, 편집 중엔 색 고르기가 인원 × 배율 칸까지) | 묶음 예상시간(보스 합) | 묶음시간(분) | …
     function groupHeadHtml(p, item, baseMinutes, editing) {
         const t = E.groupTime(p, item, baseMinutes);
         const n = item.rows.length;
@@ -193,16 +193,16 @@
                     ${groupNameHtml(item, editing)}
                     <span class="counter" title="클리어 / 묶음 보스">${t.cleared}/${n}</span>
                 </td>
-                <td colspan="4"></td>
+                ${editing
+                    ? `<td colspan="4" class="col-my group-tools">${groupToolsHtml(item, editing)}</td>`
+                    : `<td class="col-my group-tools">${groupToolsHtml(item, editing)}</td><td colspan="3"></td>`}
                 <td class="col-time${byGroup ? ' is-by-group' : ''}" title="묶음시간과 보스 합 중 긴 쪽을 합계에 사용">
                     <span class="time-main">${E.formatTime(t.total)}</span><span class="time-sub">보스 합 ${E.formatTime(t.sum)}</span>
                 </td>
                 <td class="col-manual">
                     ${digitInput('add-input is-min', 'group-min', LIMITS.MANUAL_MIN_DIGITS, item.group.manualMin, '묶음시간 (분)')}<span class="unit">분</span>
                 </td>
-                <td colspan="${BUFFS.length}" class="group-tools">
-                    ${groupToolsHtml(item, editing)}
-                </td>
+                <td colspan="${BUFFS.length}"></td>
             </tr>`;
     }
 
