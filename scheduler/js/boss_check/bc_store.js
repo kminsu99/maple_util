@@ -9,6 +9,7 @@
  *    · group: 속한 묶음 id (groups의 키, 없으면 null)
  *  - groups: { [묶음 id]: { name, manualMin, folded } }  같이 가는 보스 묶음 (프로파일마다 따로)
  *    · folded: 묶음 보스 줄 접힘 (머리 줄만 표시)
+ *    · color: 묶음 색 '#rrggbb' (없으면 안 쓰는 색 자동)
  *    · manualMin: 묶음시간(분, 빈칸·0 = null), 보스 합과 비교해 긴 쪽을 합계에 사용 (bc_estimate.js)
  *  - order: 보스 스케줄 표시 순서 '0x' + 16진수 13자리 (ORDER_SIZE개 필드)
  *    · 자리마다 기본 순서(BcLive rows 참고)의 번호, 앞자리부터 위에 표시 / 기본값 '0x0123456789abc'
@@ -70,12 +71,25 @@
         };
     }
 
+    // '#rrggbb'만 (style 속성에 넣으므로 다른 값은 버림)
+    function normalizeColor(c) {
+        return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null;
+    }
+
+    // 다른 묶음이 안 쓰는 첫 색 (모두 쓰면 묶음 수 순서로 돌려 씀)
+    function nextGroupColor(groups) {
+        const used = new Set(Object.values(groups).map((g) => g.color));
+        const colors = BcData.GROUP_COLORS;
+        return colors.find((c) => !used.has(c)) || colors[Object.keys(groups).length % colors.length];
+    }
+
     function normalizeGroup(g) {
         const x = isObject(g) ? g : {};
         return {
             name: typeof x.name === 'string' ? x.name.trim() : '',
             manualMin: positiveDigits(x.manualMin, LIMITS.MANUAL_MIN_DIGITS),
             folded: !!x.folded,
+            color: normalizeColor(x.color),
         };
     }
 
@@ -85,6 +99,7 @@
         const out = Object.fromEntries(Object.entries(isObject(groups) ? groups : {})
             .filter(([id]) => used.has(id))
             .map(([id, g]) => [id, normalizeGroup(g)]));
+        Object.values(out).forEach((g) => { if (!g.color) g.color = nextGroupColor(out); });
         Object.values(rows).forEach((r) => { if (r.group && !out[r.group]) r.group = null; });
         return out;
     }
@@ -164,7 +179,7 @@
 
     window.BcStore = Object.freeze({
         defaultState, normalizeState, normalizeRow, positiveDigits, champDigits,
-        DEFAULT_ORDER, orderFrom, orderIndices,
+        DEFAULT_ORDER, orderFrom, orderIndices, normalizeColor, nextGroupColor,
         load, save, loadApiCache, saveApiCache,
     });
 })();

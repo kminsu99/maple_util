@@ -312,14 +312,69 @@
     color: var(--text-bright);
 }
 
-/* 묶음: 머리 줄 + 보스 줄, 왼쪽 강조선으로 한 덩어리 표시 */
-.boss-table tbody.is-group tr > td:first-child {
-    box-shadow: inset 3px 0 0 var(--accent);
+/* 묶음: 머리 줄 + 보스 줄이 묶음 색(--gc) 공유, 왼쪽 색 막대로 한 덩어리 표시 */
+.boss-table tbody.is-group {
+    --gc: var(--accent);
+}
+
+.boss-table tbody.is-group tr > td:first-child,
+.boss-table:not(.is-picking) tbody.is-group tr > td.col-drag {
+    box-shadow: inset 4px 0 0 var(--gc);
+}
+
+.boss-table tbody.is-group tr td {
+    background: color-mix(in srgb, var(--gc) 8%, transparent);
 }
 
 .boss-table tbody.is-group tr.group-head td {
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    background: color-mix(in srgb, var(--gc) 22%, transparent);
     font-weight: 700;
+}
+
+/* 편집: 이름 입력칸 · 색 고르기 */
+.group-name-input {
+    width: 9em;
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--text-bright);
+    font: inherit;
+    font-weight: 700;
+}
+
+.group-name-input:focus {
+    outline: none;
+    border-color: var(--gc);
+}
+
+.group-edit {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.group-swatch {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.group-swatch.is-current {
+    border-color: var(--text-bright);
+}
+
+.group-color-input {
+    width: 22px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
 }
 
 .group-fold {
@@ -337,17 +392,8 @@
 }
 
 .group-name {
-    padding: 0;
-    border: none;
-    background: none;
     color: var(--text-bright);
-    font: inherit;
     font-weight: 800;
-    cursor: pointer;
-}
-
-.group-name:hover {
-    text-decoration: underline;
 }
 
 .group-head .counter {

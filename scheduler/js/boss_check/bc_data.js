@@ -187,7 +187,12 @@
         ['검은 마법사', '익스트림', '검은마법사', '익스트림'],
     ];
 
+    // 묶음 색 (편집에서 고르기, 새 묶음은 안 쓰는 색부터 자동)
+    const GROUP_COLORS = Object.freeze([
+        '#e5484d', '#f76b15', '#e2a336', '#46a758', '#12a594', '#0090ff', '#8e4ec6', '#d6409f',
+    ]);
+
     window.BcData = Object.freeze({
-        LIMITS, CYCLES, BOSS_ORDER, SCOUTER_ORDER, DIFFICULTY_ORDER, BUFF_DIR, BUFFS, BOSS_MAPPING,
+        GROUP_COLORS, LIMITS, CYCLES, BOSS_ORDER, SCOUTER_ORDER, DIFFICULTY_ORDER, BUFF_DIR, BUFFS, BOSS_MAPPING,
     });
 })();

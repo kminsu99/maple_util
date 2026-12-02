@@ -42,11 +42,14 @@
     // 클리어한 보스 목록을 펼친 프로파일 이름 (저장 안 함, 기본 접힘)
     const clearedOpenSet = new Set();
     const clearedOpen = (name) => clearedOpenSet.has(name);
+    // 편집 중인 묶음 '프로파일 이름|묶음 id' (저장 안 함)
+    const editSet = new Set();
+    const editingGroup = (name, gid) => editSet.has(`${name}|${gid}`);
 
     function render() {
         if (view === 'profile' && !state.profiles[state.activeProfile]) view = 'summary';
         if (!BcView.VIEWS[view]) view = 'summary';
-        const ctx = { state, view, live, picks, picking, clearedOpen };
+        const ctx = { state, view, live, picks, picking, clearedOpen, editingGroup };
         $menu.innerHTML = BcView.menuHtml(ctx);
         destroySortables();
         $view.innerHTML = BcView.VIEWS[view](ctx);
@@ -178,7 +181,7 @@
             return;
         }
         const gid = current[0] || BcGroup.newId(p);
-        if (!p.groups[gid]) p.groups[gid] = { name: BcGroup.newName(p), manualMin: null, folded: false };
+        if (!p.groups[gid]) p.groups[gid] = { name: BcGroup.newName(p), manualMin: null, folded: false, color: BcStore.nextGroupColor(p.groups) };
         current.slice(1).forEach((g) => delete p.groups[g]);
         members.forEach((k) => {
             if (!p.rows[k]) p.rows[k] = BcStore.normalizeRow(null);
@@ -217,14 +220,6 @@
         commit();
     }
 
-    function ungroup(el) {
-        const ctx = groupCtx(el);
-        if (!ctx) return;
-        Object.values(ctx.p.rows).forEach((r) => { if (r.group === ctx.gid) r.group = null; });
-        delete ctx.p.groups[ctx.gid];
-        commit();
-    }
-
     // 묶음 보스 줄 접기 · 펼치기 (저장)
     function toggleGroupFold(el) {
         const ctx = groupCtx(el);
@@ -233,12 +228,31 @@
         commit();
     }
 
+    // 묶음 편집 시작 · 끝 ([편집]을 눌렀을 때만 이름 · 색 변경)
+    function setGroupEdit(el, on) {
+        const ctx = groupCtx(el);
+        if (!ctx) return;
+        const key = `${ctx.p.name}|${ctx.gid}`;
+        if (on) editSet.add(key);
+        else editSet.delete(key);
+        render();
+    }
+
+    // 빈 이름은 무시 (원래 이름 유지)
+    // 저장만 하고 다시 그리지 않음: 입력칸에서 바로 [완료]를 누를 때 버튼이 사라지지 않게 ([완료]에서 그림)
     function renameGroup(el) {
         const ctx = groupCtx(el);
         if (!ctx) return;
-        const input = prompt('묶음 이름', ctx.group.name);
-        if (input == null || !input.trim()) return;
-        ctx.group.name = input.trim();
+        const name = el.value.trim();
+        if (name) ctx.group.name = name;
+        saveState();
+    }
+
+    function setGroupColor(el, value) {
+        const ctx = groupCtx(el);
+        const color = BcStore.normalizeColor(value);
+        if (!ctx || !color) return;
+        ctx.group.color = color;
         commit();
     }
 
@@ -411,8 +425,9 @@
         'group-cancel': (el) => setPicking(el, false),
         'group-make': makeGroup,
         'group-leave': leaveGroup,
-        'group-ungroup': ungroup,
-        'group-rename': renameGroup,
+        'group-edit': (el) => setGroupEdit(el, true),
+        'group-edit-done': (el) => setGroupEdit(el, false),
+        'group-color': (el) => setGroupColor(el, el.dataset.color),
         'group-fold': toggleGroupFold,
     };
 
@@ -456,6 +471,14 @@
             togglePick(el);
             return;
         }
+        if (act === 'group-name') {
+            renameGroup(el);
+            return;
+        }
+        if (act === 'group-color-custom') {
+            setGroupColor(el, el.value);
+            return;
+        }
         if (act === 'group-min') {
             const ctx = groupCtx(el);
             if (ctx) ctx.group.manualMin = BcStore.positiveDigits(el.value, LIMITS.MANUAL_MIN_DIGITS);
@@ -481,7 +504,7 @@
     // 엔터 키로 입력 확정
     $view.addEventListener('keydown', (e) => {
         const act = e.target.dataset.act;
-        if (e.key === 'Enter' && (act in DIGIT_INPUTS || act === 'base-minutes')) e.target.blur();
+        if (e.key === 'Enter' && (act in DIGIT_INPUTS || act === 'base-minutes' || act === 'group-name')) e.target.blur();
     });
 
     // 바깥 클릭: 내 배율 목록 닫기

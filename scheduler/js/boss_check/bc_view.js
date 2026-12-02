@@ -8,6 +8,7 @@
  *  - live: BcLive.create 결과, picks(프로파일 이름) → 묶기 선택한 행 키 Set
  *  - picking(프로파일 이름) → 묶기 중이면 true (아니면 묶기 칸 숨김)
  *  - clearedOpen(프로파일 이름) → 클리어한 보스 목록을 펼쳤으면 true (기본 접힘)
+ *  - editingGroup(프로파일 이름, 묶음 id) → 묶음 편집 중이면 true (이름 · 색 변경)
  */
 (function () {
     'use strict';
@@ -154,8 +155,27 @@
             </tr>`;
     }
 
-    // 묶음 머리 줄: (끌기) | 클리어(모두 클리어면 체크) | 이름 · n/m | … | 묶음 예상시간(보스 합) | 묶음시간(분) | [풀기]
-    function groupHeadHtml(p, item, baseMinutes) {
+    // 묶음 편집 중: 이름 입력칸 / 색 고르기 + [완료]
+    function groupNameHtml(item, editing) {
+        if (!editing) return `<span class="group-name">${esc(item.group.name || '묶음')}</span>`;
+        return `<input class="group-name-input" type="text" maxlength="20" data-act="group-name" value="${esc(item.group.name)}" aria-label="묶음 이름">`;
+    }
+
+    function groupToolsHtml(item, editing) {
+        if (!editing) return '<button type="button" class="btn btn-sm" data-act="group-edit" title="묶음 이름 · 색 변경">편집</button>';
+        const swatches = join(BcData.GROUP_COLORS, (c) =>
+            `<button type="button" class="group-swatch${c === item.group.color ? ' is-current' : ''}" data-act="group-color" data-color="${c}"
+                style="background:${c}" title="${c}" aria-label="색 ${c}"></button>`);
+        return `
+            <span class="group-edit">
+                ${swatches}
+                <input class="group-color-input" type="color" data-act="group-color-custom" value="${item.group.color}" title="직접 고르기" aria-label="색 직접 고르기">
+                <button type="button" class="btn btn-sm is-primary" data-act="group-edit-done">완료</button>
+            </span>`;
+    }
+
+    // 묶음 머리 줄: (끌기) | 클리어(모두 클리어면 체크) | 접기 · 이름 · n/m | … | 묶음 예상시간(보스 합) | 묶음시간(분) | [편집]
+    function groupHeadHtml(p, item, baseMinutes, editing) {
         const t = E.groupTime(p, item, baseMinutes);
         const n = item.rows.length;
         const byGroup = t.groupSeconds > t.sum;
@@ -170,7 +190,7 @@
                 <td colspan="2" class="col-boss">
                     <button type="button" class="group-fold" data-act="group-fold" aria-expanded="${!item.group.folded}"
                         title="묶음 보스 ${item.group.folded ? '펼치기' : '접기'}">${item.group.folded ? '▶' : '▼'}</button>
-                    <button type="button" class="group-name" data-act="group-rename" title="누르면 묶음 이름 변경">${esc(item.group.name || '묶음')}</button>
+                    ${groupNameHtml(item, editing)}
                     <span class="counter" title="클리어 / 묶음 보스">${t.cleared}/${n}</span>
                 </td>
                 <td colspan="4"></td>
@@ -181,7 +201,7 @@
                     ${digitInput('add-input is-min', 'group-min', LIMITS.MANUAL_MIN_DIGITS, item.group.manualMin, '묶음시간 (분)')}<span class="unit">분</span>
                 </td>
                 <td colspan="${BUFFS.length}" class="group-tools">
-                    <button type="button" class="btn btn-sm" data-act="group-ungroup" title="묶음 해제 (보스는 그대로)">풀기</button>
+                    ${groupToolsHtml(item, editing)}
                 </td>
             </tr>`;
     }
@@ -195,8 +215,8 @@
             return `<tbody class="${row.monthly ? '' : 'is-sortable'}"${hide}>${rowHtml(p, row, baseMinutes, { picked: picks.has(row.rowKey) })}</tbody>`;
         }
         return `
-            <tbody class="is-sortable is-group" data-group="${esc(item.gid)}"${hide}>
-                ${groupHeadHtml(p, item, baseMinutes)}
+            <tbody class="is-sortable is-group" data-group="${esc(item.gid)}" style="--gc:${item.group.color}"${hide}>
+                ${groupHeadHtml(p, item, baseMinutes, ctx.editingGroup(p.name, item.gid))}
                 ${join(item.rows, (row) => rowHtml(p, row, baseMinutes, { member: true, hidden: item.group.folded }))}
             </tbody>`;
     }
