@@ -494,9 +494,28 @@
     gap: 6px;
 }
 
-.item-row {
+.item-row,
+.item-head {
     display: flex;
     gap: 4px;
+}
+
+/* 입력칸 위 제목 줄: 아이템명 | 판매가(억) (입력칸과 같은 폭) */
+.item-head {
+    margin-bottom: 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.item-head .item-name {
+    flex: 1 1 0;
+    padding-left: 2px;
+}
+
+.item-head .item-price {
+    flex: 0 0 92px;
+    padding-left: 2px;
 }
 
 .item-row input {

@@ -184,8 +184,8 @@
         const it = item || {};
         return `
             <div class="item-row">
-                <input class="item-name" type="text" maxlength="30" placeholder="아이템명" aria-label="아이템명" value="${esc(it.name || '')}">
-                <input class="item-price" type="number" min="0" step="any" placeholder="판매가 (억)" aria-label="판매가 (억)" value="${esc(it.price || '')}">
+                <input class="item-name" type="text" maxlength="30" aria-label="아이템명" value="${esc(it.name || '')}">
+                <input class="item-price" type="number" min="0" step="any" aria-label="판매가 (억)" value="${esc(it.price || '')}">
                 <button type="button" class="item-remove" data-act="item-remove" title="아이템 삭제" aria-label="아이템 삭제">×</button>
             </div>`;
     }
@@ -203,6 +203,7 @@
                     <label class="chk-wrap"><input type="checkbox" class="p-mvp" ${sp.mvp === false ? '' : 'checked'}><span>MVP</span></label>
                     <label class="chk-wrap"><input type="checkbox" class="p-other" ${sp.other ? 'checked' : ''}><span>타서버</span></label>
                 </div>
+                <div class="item-head" aria-hidden="true"><span class="item-name">아이템명</span><span class="item-price">판매가(억)</span><span class="item-remove"></span></div>
                 <div class="item-list">${items.map(itemRowHtml).join('')}</div>
                 <button type="button" class="item-add" data-act="item-add">+ 아이템 추가</button>
                 <div class="fee-info p-fee">—</div>
