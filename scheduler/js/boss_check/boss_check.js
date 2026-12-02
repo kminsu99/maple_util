@@ -165,6 +165,11 @@
         const rowsOf = (gid) => Object.keys(p.rows).filter((k) => p.rows[k].group === gid);
         const current = Array.from(new Set(keys.map((k) => p.rows[k] && p.rows[k].group).filter((g) => g && p.groups[g])));
         const members = new Set(keys.concat(...current.map(rowsOf)));
+        // 고른 보스가 없으면 변경 없음 → [취소]와 같음
+        if (!keys.length) {
+            setPicking(el, false);
+            return;
+        }
         if (members.size < 2) {
             toast('왼쪽 [묶기] 칸에서 보스를 2개 이상 고르세요');
             return;
