@@ -5,8 +5,11 @@
  *  - 최소 수수료: 남는 사람만 주고 모자란 사람만 받음 (받은 걸 다시 넘기지 않음, 이체 최대 2번)
  *  - 목표 금액 T: 남는 사람이 내놓는 합 ≥ 모자란 사람이 T가 되려고 받아야 하는 합 을 만족하는 가장 큰 정수
  * 탭: 주소 #multi 이면 다중 분배 (새로고침 · 링크 공유해도 유지)
- * 저장: localStorage 'maple_util_party_multi' = { count, people: [{ mvp, other, items: [{ name, price(억, 입력 그대로) }] }] }
- *       입력할 때마다 저장 → 새로고침해도 그대로
+ * 프로필: [프로필 1] [프로필 2] … [+] / 지금 프로필 이름을 누르면 이름 변경 (Enter · 바깥 클릭 = 확정, Esc = 취소)
+ * 저장: localStorage 'maple_util_party_multi' =
+ *       { active: 프로필 id, profiles: [{ id, name, count(2|3), sets: { 2: 파티원[], 3: 파티원[] } }] }
+ *       파티원 = { mvp, other, items: [{ name, price(억, 입력 그대로) }] } / 2인 · 3인 입력은 따로 저장
+ *       입력할 때마다 저장 → 새로고침해도 그대로 (예전 형식 { count, people } 은 프로필 1로 옮김)
  */
 (function () {
     'use strict';
@@ -27,6 +30,35 @@
 
     function store(v) {
         try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { }
+    }
+
+    function newProfile(id) {
+        return { id, name: `프로필 ${id}`, count: 3, sets: { 2: [], 3: [] } };
+    }
+
+    // 저장값 → 항상 올바른 모양 { active, profiles: [≥1] }
+    function normalize(v) {
+        if (v && Array.isArray(v.people)) {
+            // 예전 형식: 한 벌만 저장 → 프로필 1의 해당 인원에
+            const p = newProfile(1);
+            p.count = v.count === 2 ? 2 : 3;
+            p.sets[p.count] = v.people.slice(0, p.count);
+            return { active: 1, profiles: [p] };
+        }
+        const profiles = (v && Array.isArray(v.profiles) ? v.profiles : [])
+            .filter((p) => p && Number.isInteger(p.id) && p.id > 0)
+            .map((p) => ({
+                id: p.id,
+                name: typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 20) : `프로필 ${p.id}`,
+                count: p.count === 2 ? 2 : 3,
+                sets: {
+                    2: p.sets && Array.isArray(p.sets[2]) ? p.sets[2] : [],
+                    3: p.sets && Array.isArray(p.sets[3]) ? p.sets[3] : [],
+                },
+            }));
+        if (!profiles.length) profiles.push(newProfile(1));
+        const active = profiles.some((p) => p.id === (v && v.active)) ? v.active : profiles[0].id;
+        return { active, profiles };
     }
 
     // ── 계산 (순수 함수) ──
@@ -165,28 +197,55 @@
     function mountMulti(root) {
         const peopleEl = root.querySelector('#multiPeople');
         const resultEl = root.querySelector('#multiResult');
-        const saved = loadSaved() || {};
-        let count = saved.count === 2 ? 2 : 3;
+        const profilesEl = root.querySelector('#multiProfiles');
+        const state = normalize(loadSaved());
+        let renaming = false;
 
-        peopleEl.innerHTML = NAMES.map((_, i) => personHtml(i, (saved.people || [])[i])).join('');
-
-        // 숨긴 C까지 전부 저장 (2인 ↔ 3인 바꿔도 유지)
-        function save() {
-            store({
-                count,
-                people: [...peopleEl.querySelectorAll('.multi-person')].map((b) => ({
-                    mvp: b.querySelector('.p-mvp').checked,
-                    other: b.querySelector('.p-other').checked,
-                    items: [...b.querySelectorAll('.item-row')].map((r) => ({
-                        name: r.querySelector('.item-name').value,
-                        price: r.querySelector('.item-price').value,
-                    })),
-                })),
-            });
-        }
+        const current = () => state.profiles.find((p) => p.id === state.active);
+        const count = () => current().count;
 
         function blocks() {
-            return [...peopleEl.querySelectorAll('.multi-person')].slice(0, count);
+            return [...peopleEl.querySelectorAll('.multi-person')];
+        }
+
+        // 지금 화면(프로필 · 인원)의 입력을 state에 넣고 저장
+        function save() {
+            current().sets[count()] = blocks().map((b) => ({
+                mvp: b.querySelector('.p-mvp').checked,
+                other: b.querySelector('.p-other').checked,
+                items: [...b.querySelectorAll('.item-row')].map((r) => ({
+                    name: r.querySelector('.item-name').value,
+                    price: r.querySelector('.item-price').value,
+                })),
+            }));
+            store(state);
+        }
+
+        function renderProfiles() {
+            profilesEl.innerHTML = state.profiles.map((p) => {
+                const on = p.id === state.active;
+                if (on && renaming) {
+                    return `<input class="profile-name-input" type="text" maxlength="20" value="${esc(p.name)}" aria-label="프로필 이름">`;
+                }
+                return `<button type="button" class="profile-tab" data-profile="${p.id}" aria-pressed="${on}"
+                    title="${on ? '눌러서 이름 변경' : '이 프로필로 전환'}">${esc(p.name)}</button>`;
+            }).join('') + '<button type="button" class="profile-add" data-act="profile-add" title="프로필 추가" aria-label="프로필 추가">+</button>';
+            const input = profilesEl.querySelector('.profile-name-input');
+            if (input) {
+                input.focus();
+                input.select();
+            }
+        }
+
+        // 프로필 · 인원이 바뀌면 파티원 칸을 다시 만듦
+        function build() {
+            const set = current().sets[count()];
+            peopleEl.innerHTML = NAMES.slice(0, count()).map((_, i) => personHtml(i, set[i])).join('');
+            root.querySelectorAll('[data-count]').forEach((btn) => {
+                btn.setAttribute('aria-pressed', String(Number(btn.dataset.count) === count()));
+            });
+            renderProfiles();
+            render();
         }
 
         function readPeople() {
@@ -202,11 +261,6 @@
 
         function render() {
             save();
-            peopleEl.querySelectorAll('.multi-person').forEach((b, i) => { b.hidden = i >= count; });
-            root.querySelectorAll('[data-count]').forEach((btn) => {
-                btn.setAttribute('aria-pressed', String(Number(btn.dataset.count) === count));
-            });
-
             const people = readPeople();
             const any = people.some((p) => p.prices.length);
             const r = solve(people);
@@ -258,14 +312,52 @@
                 </div>`;
         }
 
-        root.addEventListener('input', render);
-        root.addEventListener('change', render);
+        function finishRename(commit) {
+            const input = profilesEl.querySelector('.profile-name-input');
+            if (!renaming || !input) return;
+            renaming = false;
+            const name = input.value.trim().slice(0, 20);
+            if (commit && name) {
+                current().name = name;
+                store(state);
+            }
+            renderProfiles();
+        }
+
+        peopleEl.addEventListener('input', render);
+        peopleEl.addEventListener('change', render);
+        profilesEl.addEventListener('keydown', (e) => {
+            if (!e.target.classList.contains('profile-name-input')) return;
+            if (e.key === 'Enter') finishRename(true);
+            else if (e.key === 'Escape') finishRename(false);
+        });
+        profilesEl.addEventListener('focusout', (e) => {
+            if (e.target.classList.contains('profile-name-input')) finishRename(true);
+        });
         root.addEventListener('click', (e) => {
             const btn = e.target.closest('button');
             if (!btn) return;
             if (btn.dataset.count) {
-                count = Number(btn.dataset.count);
-                render();
+                current().count = Number(btn.dataset.count);
+                build();
+                return;
+            }
+            if (btn.dataset.profile) {
+                const id = Number(btn.dataset.profile);
+                if (id === state.active) {
+                    renaming = true;
+                    renderProfiles();
+                } else {
+                    state.active = id;
+                    build();
+                }
+                return;
+            }
+            if (btn.dataset.act === 'profile-add') {
+                const id = Math.max(...state.profiles.map((p) => p.id)) + 1;
+                state.profiles.push(newProfile(id));
+                state.active = id;
+                build();
                 return;
             }
             const person = btn.closest('.multi-person');
@@ -285,7 +377,7 @@
             }
         });
 
-        render();
+        build();
     }
 
     // ── 탭 ──
