@@ -6,6 +6,9 @@
  *    · 행 키 = 보스컷 키, 보스컷에 없는 보스는 'api:' + API 이름|난이도
  *    · myKey: 내 배율로 고른 보스컷 키 (null = 행의 보스컷 키), addParty · addRate: 인원 × 배율 (빈칸·0 = null)
  *    · manualMin: 시간 직접입력(분, 빈칸·0 = null), 있으면 합계에 예상시간 대신 사용
+ *    · group: 속한 묶음 id (groups의 키, 없으면 null)
+ *  - groups: { [묶음 id]: { name, manualMin } }  같이 가는 보스 묶음 (프로파일마다 따로)
+ *    · manualMin: 묶음시간(분, 빈칸·0 = null), 보스 합과 비교해 긴 쪽을 합계에 사용 (bc_estimate.js)
  *  - order: 보스 스케줄 표시 순서 '0x' + 16진수 13자리 (ORDER_SIZE개 필드)
  *    · 자리마다 기본 순서(BcLive rows 참고)의 번호, 앞자리부터 위에 표시 / 기본값 '0x0123456789abc'
  *  - 클리어 여부는 저장하지 않음 (매번 API에서 가져옴)
@@ -62,7 +65,26 @@
             addRate: positiveDigits(x.addRate, LIMITS.RATE_DIGITS),
             manualMin: positiveDigits(x.manualMin, LIMITS.MANUAL_MIN_DIGITS),
             buff: normalizeBuff(x.buff),
+            group: typeof x.group === 'string' && x.group ? x.group : null,
         };
+    }
+
+    function normalizeGroup(g) {
+        const x = isObject(g) ? g : {};
+        return {
+            name: typeof x.name === 'string' ? x.name.trim() : '',
+            manualMin: positiveDigits(x.manualMin, LIMITS.MANUAL_MIN_DIGITS),
+        };
+    }
+
+    // 묶음 정리: 행이 하나도 없는 묶음은 지우고, 없는 묶음을 가리키는 행은 묶음 해제
+    function normalizeGroups(groups, rows) {
+        const used = new Set(Object.values(rows).map((r) => r.group).filter(Boolean));
+        const out = Object.fromEntries(Object.entries(isObject(groups) ? groups : {})
+            .filter(([id]) => used.has(id))
+            .map(([id, g]) => [id, normalizeGroup(g)]));
+        Object.values(rows).forEach((r) => { if (r.group && !out[r.group]) r.group = null; });
+        return out;
     }
 
     // 기본 순서 번호 목록 → 순서 문자열 (중복 · 범위 밖 제거, 빠진 번호는 뒤에 오름차순)
@@ -91,6 +113,7 @@
         const legacyRows = (Array.isArray(p.selected) ? p.selected : [])
             .filter((s) => s && s.key)
             .map((s) => [s.key, normalizeRow(s)]);
+        const rows = Object.assign(Object.fromEntries(legacyRows), mapValues(p.rows || {}, normalizeRow));
         return {
             level: Number.isFinite(p.level) ? p.level : null,
             name: key,
@@ -98,7 +121,8 @@
             csvName: p.csvName || key,
             ocid: typeof p.ocid === 'string' && p.ocid ? p.ocid : null,
             bosses: mapValues(p.bosses || {}, (b) => ({ csvRate: b && Number.isFinite(b.csvRate) ? b.csvRate : null })),
-            rows: Object.assign(Object.fromEntries(legacyRows), mapValues(p.rows || {}, normalizeRow)),
+            rows,
+            groups: normalizeGroups(p.groups, rows),
             order: normalizeOrder(p.order),
         };
     }

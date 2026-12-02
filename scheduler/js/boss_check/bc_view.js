@@ -1,9 +1,10 @@
 /* ── 보스 체크: 화면 HTML (데이터 → HTML 문자열, 계산 · 저장 · 이벤트 없음) ──
  * 화면: 메뉴 · 전체 요약 · 프로파일 · 붙여넣기 · 백업 · 설정
- * 보스 스케줄 표: 행을 끌어서 순서 변경 (월간 제외, boss_check.js) / (끌기 아이콘) | (클리어) | 난이도 | 보스 | 내 배율 + 인원 × 배율 = 예상시간 | 직접입력(분) | 도핑메모(뿌리기 | 유챔 | 콜렉터 | 세이람)
- * 의존: util.js, difficulty.js, boss_check/bc_data.js, bc_boss_key.js, bc_estimate.js
+ * 보스 스케줄 표: 행을 끌어서 순서 변경 (월간 제외, boss_check.js) / 묶기 | (끌기 아이콘) | (클리어) | 난이도 | 보스 | 내 배율 + 인원 × 배율 = 예상시간 | 직접입력(분) | 도핑메모(뿌리기 | 유챔 | 콜렉터 | 세이람)
+ *  - 표시 항목(보스 한 줄 또는 묶음)마다 tbody 하나: 끌기 단위, 묶음은 머리 줄 + 보스 줄
+ * 의존: util.js, difficulty.js, boss_check/bc_data.js, bc_boss_key.js, bc_group.js, bc_estimate.js
  *
- * ctx = { state, view, live }  (live: BcLive.create 결과)
+ * ctx = { state, view, live, picks }  (live: BcLive.create 결과, picks(프로파일 이름) → 묶기 선택한 행 키 Set)
  */
 (function () {
     'use strict';
@@ -93,7 +94,18 @@
             </th>`);
     }
 
-    function rowHtml(p, row, baseMinutes) {
+    // 묶기 선택칸: 월간은 빈칸, 묶음 안 보스는 [×](묶음에서 빼기), 나머지는 체크박스
+    function pickCellHtml(row, opt) {
+        if (row.monthly) return '<td class="col-pick"></td>';
+        if (opt.member) {
+            return '<td class="col-pick"><button type="button" class="pick-leave" data-act="group-leave" title="묶음에서 빼기" aria-label="묶음에서 빼기">×</button></td>';
+        }
+        return `<td class="col-pick"><input class="pick-check" type="checkbox" data-act="group-pick" ${opt.picked ? 'checked' : ''}
+            title="묶을 보스 선택" aria-label="묶을 보스 선택"></td>`;
+    }
+
+    // opt = { member: 묶음 안 보스, picked: 묶기 선택됨 }
+    function rowHtml(p, row, baseMinutes, opt) {
         const conf = E.rowConfOf(p, row);
         const myKey = E.myKeyOf(p, row, conf);
         const picked = myKey && myKey !== row.csvKey;
@@ -102,8 +114,9 @@
             ? '<span class="time-impossible">불가</span>'
             : `<span class="time-main">${E.formatTime(est.seconds)}</span>`;
         return `
-            <tr data-row="${esc(row.rowKey)}" data-idx="${row.idx}" class="${row.done ? 'is-cleared' : ''}${row.monthly ? '' : ' is-sortable'}"
-                ${row.monthly ? '' : 'title="끌어서 순서 변경"'}>
+            <tr data-row="${esc(row.rowKey)}" data-idx="${row.idx}" class="${row.done ? 'is-cleared' : ''}${opt.member ? ' is-member' : ''}"
+                ${row.monthly ? '' : `title="끌어서 순서 변경${opt.member ? ' (묶음 안)' : ''}"`}>
+                ${pickCellHtml(row, opt)}
                 <td class="col-drag">${row.monthly ? '' : '<span class="drag-icon" aria-hidden="true"></span>'}</td>
                 <td class="col-clear">
                     <input class="clear-check" type="checkbox" ${row.done ? 'checked' : ''} disabled tabindex="-1"
@@ -136,6 +149,50 @@
                 </td>
                 ${buffCellsHtml(conf)}
             </tr>`;
+    }
+
+    // 묶음 머리 줄: (끌기) | 클리어(모두 클리어면 체크) | 이름 · n/m | … | 묶음 예상시간(보스 합) | 묶음시간(분) | [풀기]
+    function groupHeadHtml(p, item, baseMinutes) {
+        const t = E.groupTime(p, item, baseMinutes);
+        const n = item.rows.length;
+        const byGroup = t.groupSeconds > t.sum;
+        return `
+            <tr class="group-head${t.allDone ? ' is-cleared' : ''}" title="끌어서 묶음 순서 변경">
+                <td class="col-pick"></td>
+                <td class="col-drag"><span class="drag-icon" aria-hidden="true"></span></td>
+                <td class="col-clear">
+                    <input class="clear-check" type="checkbox" ${t.allDone ? 'checked' : ''} disabled tabindex="-1"
+                        aria-label="묶음 클리어 (API)" title="묶음 보스 모두 클리어하면 체크 (인게임 스케줄러 기준)">
+                </td>
+                <td colspan="2" class="col-boss">
+                    <button type="button" class="group-name" data-act="group-rename" title="누르면 묶음 이름 변경">${esc(item.group.name || '묶음')}</button>
+                    <span class="counter" title="클리어 / 묶음 보스">${t.cleared}/${n}</span>
+                </td>
+                <td colspan="4"></td>
+                <td class="col-time${byGroup ? ' is-by-group' : ''}" title="묶음시간과 보스 합 중 긴 쪽을 합계에 사용">
+                    <span class="time-main">${E.formatTime(t.total)}</span><span class="time-sub">보스 합 ${E.formatTime(t.sum)}</span>
+                </td>
+                <td class="col-manual">
+                    ${digitInput('add-input is-min', 'group-min', LIMITS.MANUAL_MIN_DIGITS, item.group.manualMin, '묶음시간 (분)')}<span class="unit">분</span>
+                </td>
+                <td colspan="${BUFFS.length}" class="group-tools">
+                    <button type="button" class="btn btn-sm" data-act="group-ungroup" title="묶음 해제 (보스는 그대로)">풀기</button>
+                </td>
+            </tr>`;
+    }
+
+    // 표시 항목 하나 = tbody 하나 (끌기 단위) / 월간은 고정
+    function itemHtml(ctx, p, item, baseMinutes) {
+        const picks = ctx.picks(p.name);
+        if (!item.gid) {
+            const row = item.row;
+            return `<tbody class="${row.monthly ? '' : 'is-sortable'}">${rowHtml(p, row, baseMinutes, { picked: picks.has(row.rowKey) })}</tbody>`;
+        }
+        return `
+            <tbody class="is-sortable is-group" data-group="${esc(item.gid)}">
+                ${groupHeadHtml(p, item, baseMinutes)}
+                ${join(item.rows, (row) => rowHtml(p, row, baseMinutes, { member: true }))}
+            </tbody>`;
     }
 
     // API 상태별 안내 문구 (표 대신 표시), 표를 그릴 수 있으면 ''
@@ -180,7 +237,11 @@
                     <div class="empty">${msg || '인게임 스케줄러에 등록된 주간 · 월간 보스가 없습니다.'}</div>
                 </div>`;
         }
-        const resetBtn = '<button type="button" class="btn btn-sm" data-act="order-reset" title="보스 순서를 기본 순서(배율 낮은 순)로 되돌림">순서초기화</button>';
+        const resetBtn = `
+            <span class="sched-tools">
+                <button type="button" class="btn btn-sm" data-act="order-reset" title="보스 순서를 기본 순서(배율 낮은 순)로 되돌림">순서초기화</button>
+                <button type="button" class="btn btn-sm" data-act="group-make" title="왼쪽 칸에서 고른 보스를 묶음으로 (묶음 보스를 같이 고르면 그 묶음에 추가)">묶기</button>
+            </span>`;
         const totals = `
             <span class="grow"></span>
             <span class="sched-total">
@@ -194,15 +255,15 @@
                     <table class="boss-table">
                         <thead>
                             <tr class="group-row">
-                                <th colspan="10" class="sched-title">${title(totals, resetBtn)}</th>
+                                <th colspan="11" class="sched-title">${title(totals, resetBtn)}</th>
                                 <th colspan="${BUFFS.length}" class="dop-head">도핑메모</th>
                             </tr>
                             <tr>
-                                <th class="col-drag"></th><th class="col-clear">클리어</th><th>난이도</th><th class="col-boss">보스</th><th class="col-my">내 배율</th><th class="col-op"></th><th class="col-add">인원 × 배율</th><th class="col-op"></th><th>예상시간</th><th class="col-manual" title="입력하면 총 예상시간 · 남은 시간에 예상시간 대신 사용">직접입력</th>
+                                <th class="col-pick" title="묶을 보스 선택">묶기</th><th class="col-drag"></th><th class="col-clear">클리어</th><th>난이도</th><th class="col-boss">보스</th><th class="col-my">내 배율</th><th class="col-op"></th><th class="col-add">인원 × 배율</th><th class="col-op"></th><th>예상시간</th><th class="col-manual" title="입력하면 총 예상시간 · 남은 시간에 예상시간 대신 사용">직접입력</th>
                                 ${buffHeadHtml()}
                             </tr>
                         </thead>
-                        <tbody class="boss-rows">${join(rows, (row) => rowHtml(p, row, baseMinutes))}</tbody>
+                        ${join(BcGroup.layout(p, rows), (item) => itemHtml(ctx, p, item, baseMinutes))}
                     </table>
                 </div>
                 ${s.impossible ? `<p class="muted" style="margin-top:8px">※ '불가' 보스 ${s.impossible}개는 합계에서 제외</p>` : ''}

@@ -33,10 +33,14 @@
 
     const live = BcLive.create({ profiles: () => state.profiles, onUpdate: render, onDone: saveState });
 
+    // 묶기 선택 (저장 안 함): { [프로파일 이름]: Set(행 키) }
+    const pickSets = {};
+    const picks = (name) => (pickSets[name] = pickSets[name] || new Set());
+
     function render() {
         if (view === 'profile' && !state.profiles[state.activeProfile]) view = 'summary';
         if (!BcView.VIEWS[view]) view = 'summary';
-        const ctx = { state, view, live };
+        const ctx = { state, view, live, picks };
         $menu.innerHTML = BcView.menuHtml(ctx);
         destroySortables();
         $view.innerHTML = BcView.VIEWS[view](ctx);
@@ -76,6 +80,15 @@
         return { p, rowKey, conf: p.rows[rowKey] };
     }
 
+    // 묶음 머리 줄 기준 { p, gid, group }
+    function groupCtx(el) {
+        const tbody = el.closest('tbody[data-group]');
+        const p = profileOf(el);
+        const gid = tbody && tbody.dataset.group;
+        if (!p || !gid || !p.groups[gid]) return null;
+        return { p, gid, group: p.groups[gid] };
+    }
+
     /* ════════════════ 보스 순서 (드래그 앤 드롭, SortableJS) ════════════════ */
 
     let sortables = [];
@@ -85,27 +98,39 @@
         sortables = [];
     }
 
-    // 놓으면 표의 행 순서(기본 순서 번호)를 profile.order에 저장
-    function saveOrder(tbody) {
-        const p = profileOf(tbody);
+    // 놓으면 표의 행 순서(기본 순서 번호)를 profile.order에 저장 (묶음 보스는 묶음 자리에 이어서)
+    function saveOrder(table) {
+        const p = profileOf(table);
         if (!p) return;
-        const indices = [...tbody.querySelectorAll('tr[data-idx]')].map((tr) => Number(tr.dataset.idx));
+        const indices = [...table.querySelectorAll('tr[data-idx]')].map((tr) => Number(tr.dataset.idx));
         p.order = BcStore.orderFrom(indices);
         commit();
     }
 
-    // 월간 행은 고정 (is-sortable 없음), 입력칸 · 버튼 · 내 배율 목록에서는 끌기 시작 안 함
+    const FILTER = 'input, button, .rate-pop';
+    const sortOpts = (table, extra) => Object.assign({
+        preventOnFilter: false,
+        animation: 150,
+        ghostClass: 'is-drag-ghost',
+        onEnd: (e) => { if (e.oldIndex !== e.newIndex) saveOrder(table); },
+    }, extra);
+
+    // 표: 항목(tbody: 보스 한 줄 또는 묶음 전체)을 끌기, 월간은 고정 (is-sortable 없음)
+    // 묶음 안: 보스 줄만 묶음 안에서 끌기 (묶음 머리 줄을 끌면 묶음 전체)
+    // 입력칸 · 버튼 · 내 배율 목록에서는 끌기 시작 안 함
     function mountSortables() {
         if (typeof Sortable === 'undefined') return;
-        $view.querySelectorAll('.boss-rows').forEach((tbody) => {
-            sortables.push(Sortable.create(tbody, {
-                draggable: 'tr.is-sortable',
-                filter: 'input, button, .rate-pop',
-                preventOnFilter: false,
-                animation: 150,
-                ghostClass: 'is-drag-ghost',
-                onEnd: (e) => { if (e.oldIndex !== e.newIndex) saveOrder(tbody); },
-            }));
+        $view.querySelectorAll('.boss-table').forEach((table) => {
+            sortables.push(Sortable.create(table, sortOpts(table, {
+                draggable: 'tbody.is-sortable',
+                filter: FILTER + ', tr.is-member',
+            })));
+            table.querySelectorAll('tbody.is-group').forEach((tbody) => {
+                sortables.push(Sortable.create(tbody, sortOpts(table, {
+                    draggable: 'tr.is-member',
+                    filter: FILTER,
+                })));
+            });
         });
     }
 
@@ -114,6 +139,77 @@
         if (!p) return;
         p.order = BcStore.DEFAULT_ORDER;
         commit();
+    }
+
+    /* ════════════════ 보스 묶음 ════════════════ */
+
+    // 묶음 보스가 2개 미만이면 묶음 해제
+    function dropSmallGroups(p) {
+        Object.keys(p.groups).forEach((gid) => {
+            const members = Object.values(p.rows).filter((r) => r.group === gid);
+            if (members.length >= 2) return;
+            members.forEach((r) => { r.group = null; });
+            delete p.groups[gid];
+        });
+    }
+
+    // 고른 보스 → 묶음 (고른 보스 중 묶음 보스가 있으면 그 묶음으로 합침)
+    function makeGroup(el) {
+        const p = profileOf(el);
+        if (!p) return;
+        const set = picks(p.name);
+        const keys = live.rows(p).filter((r) => !r.monthly && set.has(r.rowKey)).map((r) => r.rowKey);
+        const rowsOf = (gid) => Object.keys(p.rows).filter((k) => p.rows[k].group === gid);
+        const current = Array.from(new Set(keys.map((k) => p.rows[k] && p.rows[k].group).filter((g) => g && p.groups[g])));
+        const members = new Set(keys.concat(...current.map(rowsOf)));
+        if (members.size < 2) {
+            toast('왼쪽 [묶기] 칸에서 보스를 2개 이상 고르세요');
+            return;
+        }
+        const gid = current[0] || BcGroup.newId(p);
+        if (!p.groups[gid]) p.groups[gid] = { name: BcGroup.newName(p), manualMin: null };
+        current.slice(1).forEach((g) => delete p.groups[g]);
+        members.forEach((k) => {
+            if (!p.rows[k]) p.rows[k] = BcStore.normalizeRow(null);
+            p.rows[k].group = gid;
+        });
+        set.clear();
+        commit();
+    }
+
+    function leaveGroup(el) {
+        const ctx = rowCtx(el);
+        if (!ctx) return;
+        ctx.conf.group = null;
+        dropSmallGroups(ctx.p);
+        commit();
+    }
+
+    function ungroup(el) {
+        const ctx = groupCtx(el);
+        if (!ctx) return;
+        Object.values(ctx.p.rows).forEach((r) => { if (r.group === ctx.gid) r.group = null; });
+        delete ctx.p.groups[ctx.gid];
+        commit();
+    }
+
+    function renameGroup(el) {
+        const ctx = groupCtx(el);
+        if (!ctx) return;
+        const input = prompt('묶음 이름', ctx.group.name);
+        if (input == null || !input.trim()) return;
+        ctx.group.name = input.trim();
+        commit();
+    }
+
+    // 묶기 체크: 저장 · 다시 그리기 없이 선택만 기억
+    function togglePick(el) {
+        const tr = el.closest('tr[data-row]');
+        const p = profileOf(el);
+        if (!tr || !p) return;
+        const set = picks(p.name);
+        if (el.checked) set.add(tr.dataset.row);
+        else set.delete(tr.dataset.row);
     }
 
     /* ════════════════ 붙여넣기 불러오기 (병합) ════════════════ */
@@ -134,7 +230,7 @@
     }
 
     const newProfile = (info, bosses) => ({
-        level: info.level, name: info.name, job: info.job, csvName: info.name, ocid: null, bosses, rows: {},
+        level: info.level, name: info.name, job: info.job, csvName: info.name, ocid: null, bosses, rows: {}, groups: {},
     });
 
     // 성공하면 true
@@ -270,6 +366,10 @@
         detail: toggleRatePop,
         'my-pick': pickMyRate,
         'order-reset': resetOrder,
+        'group-make': makeGroup,
+        'group-leave': leaveGroup,
+        'group-ungroup': ungroup,
+        'group-rename': renameGroup,
     };
 
     // 행 입력칸 변경: data-act → (conf, el) => void, 끝나면 commit
@@ -287,6 +387,7 @@
         'add-party': LIMITS.PARTY_DIGITS,
         'add-rate': LIMITS.RATE_DIGITS,
         'manual-min': LIMITS.MANUAL_MIN_DIGITS,
+        'group-min': LIMITS.MANUAL_MIN_DIGITS,
     };
 
     function onClick(e) {
@@ -304,6 +405,16 @@
         if (act === 'base-minutes') {
             const n = parseFloat(el.value);
             if (n > 0) state.settings.baseMinutes = n;
+            commit();
+            return;
+        }
+        if (act === 'group-pick') {
+            togglePick(el);
+            return;
+        }
+        if (act === 'group-min') {
+            const ctx = groupCtx(el);
+            if (ctx) ctx.group.manualMin = BcStore.positiveDigits(el.value, LIMITS.MANUAL_MIN_DIGITS);
             commit();
             return;
         }

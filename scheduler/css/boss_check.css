@@ -265,13 +265,90 @@
     mask: url(../img/drag.svg) center / contain no-repeat;
 }
 
-/* 보스 순서: 행을 끌어서 변경 (월간 행 제외) */
-.boss-table tbody tr.is-sortable {
+/* 보스 순서: 항목(tbody: 보스 한 줄 또는 묶음)을 끌어서 변경 (월간 행 제외) */
+.boss-table tbody.is-sortable tr {
     cursor: grab;
 }
 
+.boss-table tbody.is-drag-ghost td,
 .boss-table tbody tr.is-drag-ghost td {
     background: var(--border);
+}
+
+/* 묶기 칸: 체크박스 / 묶음 보스는 [×] (묶음에서 빼기) */
+.boss-table th.col-pick,
+.boss-table td.col-pick {
+    width: 1px;
+    padding-left: 4px;
+    padding-right: 0;
+}
+
+.pick-check {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.pick-leave {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.pick-leave:hover {
+    border-color: var(--accent);
+    color: var(--text-bright);
+}
+
+/* 묶음: 머리 줄 + 보스 줄, 왼쪽 강조선으로 한 덩어리 표시 */
+.boss-table tbody.is-group tr > td:first-child {
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.boss-table tbody.is-group tr.group-head td {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    font-weight: 700;
+}
+
+.group-name {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-bright);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.group-name:hover {
+    text-decoration: underline;
+}
+
+.group-head .counter {
+    margin-left: 6px;
+}
+
+.boss-table td.group-tools {
+    text-align: left;
+}
+
+/* 묶음시간이 보스 합보다 길면 강조 (합계에 묶음시간 사용) */
+.boss-table td.col-time.is-by-group .time-main {
+    color: var(--accent);
+}
+
+/* 제목 아래 버튼 줄: [순서초기화] [묶기] */
+.sched-tools {
+    display: inline-flex;
+    gap: 6px;
 }
 
 /* 클리어 행: 취소선 + 흐리게 (클리어 체크칸은 그대로) */

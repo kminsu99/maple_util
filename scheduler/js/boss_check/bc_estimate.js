@@ -2,8 +2,11 @@
  * 적용 배율 = 내 배율 + 인원 × 배율 (빈칸은 0)
  * 예상시간 = 기준 시간 ÷ (적용 배율 ÷ 100)  (환산시간.user.js 계산식), MIN_RATE 미만이면 불가
  * 합계(총 예상시간 · 남은 시간)는 시간 직접입력(분)이 있는 행이면 예상시간 대신 그 값
+ * 묶음: 묶음시간(분)과 보스 합 중 긴 쪽을 합계에 사용
+ *  - 예상시간 = max(묶음시간, 보스 합)
+ *  - 남은 시간 = 모두 클리어면 0, 아니면 max(묶음시간 - 클리어한 보스 합, 미클리어 보스 합)
  * 순수 함수만 (상태 없음)
- * 의존: boss_check/bc_data.js, boss_check/bc_store.js
+ * 의존: boss_check/bc_data.js, boss_check/bc_store.js, boss_check/bc_group.js
  */
 (function () {
     'use strict';
@@ -49,18 +52,52 @@
         return rowEstimate(profile, row, conf, baseMinutes).seconds;
     }
 
+    // 행 하나의 합계 몫 → { total, remain, impossible } (초)
+    function rowTime(profile, row, baseMinutes) {
+        const seconds = rowSeconds(profile, row, rowConfOf(profile, row), baseMinutes);
+        return {
+            total: seconds || 0,
+            remain: seconds != null && !row.done ? seconds : 0,
+            impossible: seconds == null ? 1 : 0,
+        };
+    }
+
+    // 묶음의 합계 몫 → { total, remain, impossible, sum(보스 합), groupSeconds(묶음시간, 없으면 0), cleared, allDone }
+    function groupTime(profile, item, baseMinutes) {
+        const groupSeconds = (item.group.manualMin || 0) * 60;
+        const t = item.rows.reduce((acc, row) => {
+            const r = rowTime(profile, row, baseMinutes);
+            return {
+                sum: acc.sum + r.total,
+                undone: acc.undone + r.remain,
+                impossible: acc.impossible + r.impossible,
+                cleared: acc.cleared + (row.done ? 1 : 0),
+            };
+        }, { sum: 0, undone: 0, impossible: 0, cleared: 0 });
+        const allDone = t.cleared === item.rows.length;
+        return {
+            total: Math.max(groupSeconds, t.sum),
+            remain: allDone ? 0 : Math.max(groupSeconds - (t.sum - t.undone), t.undone),
+            impossible: t.impossible,
+            sum: t.sum,
+            groupSeconds,
+            cleared: t.cleared,
+            allDone,
+        };
+    }
+
     // 보스 스케줄 행 목록 → { cleared, count, total, remain, impossible } (초 단위, 불가 보스는 합계 제외)
     function stats(profile, rows, baseMinutes) {
-        return rows.reduce((s, row) => {
-            const seconds = rowSeconds(profile, row, rowConfOf(profile, row), baseMinutes);
+        return BcGroup.layout(profile, rows).reduce((s, item) => {
+            const t = item.gid ? groupTime(profile, item, baseMinutes) : rowTime(profile, item.row, baseMinutes);
             return {
-                cleared: s.cleared + (row.done ? 1 : 0),
+                cleared: s.cleared,
                 count: s.count,
-                total: s.total + (seconds || 0),
-                remain: s.remain + (seconds != null && !row.done ? seconds : 0),
-                impossible: s.impossible + (seconds == null ? 1 : 0),
+                total: s.total + t.total,
+                remain: s.remain + t.remain,
+                impossible: s.impossible + t.impossible,
             };
-        }, { cleared: 0, count: rows.length, total: 0, remain: 0, impossible: 0 });
+        }, { cleared: rows.filter((r) => r.done).length, count: rows.length, total: 0, remain: 0, impossible: 0 });
     }
 
     // 환산시간.user.js와 같은 표기: "1시간 40분" / "55분 33초"
@@ -85,6 +122,6 @@
     }
 
     window.BcEstimate = Object.freeze({
-        csvRateOf, rowConfOf, myKeyOf, rowEstimate, stats, formatTime, fmtRate, fmtRate2,
+        csvRateOf, rowConfOf, myKeyOf, rowEstimate, groupTime, stats, formatTime, fmtRate, fmtRate2,
     });
 })();
