@@ -427,3 +427,173 @@
         grid-template-columns: 1fr;
     }
 }
+/* ── 메뉴 탭: 단일 분배 / 다중 분배 ── */
+.calc-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: -12px auto 24px;
+}
+
+.calc-tab {
+    padding: 8px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.calc-tab:hover {
+    border-color: var(--accent);
+}
+
+.calc-tab[aria-selected="true"] {
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* ── 다중 분배 ── */
+.multi-count {
+    max-width: 900px;
+    margin: 0 auto 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.count-btn {
+    padding: 5px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.count-btn[aria-pressed="true"] {
+    border-color: var(--blue);
+    color: var(--blue);
+}
+
+.multi-person {
+    max-width: 300px;
+}
+
+.item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.item-row {
+    display: flex;
+    gap: 4px;
+}
+
+.item-row input {
+    min-width: 0;
+    padding: 6px 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-bright);
+    font: inherit;
+    font-size: 0.8rem;
+    outline: none;
+}
+
+.item-row input:focus {
+    border-color: var(--accent);
+}
+
+.item-row .item-name {
+    flex: 1 1 0;
+}
+
+.item-row .item-price {
+    flex: 0 0 92px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+}
+
+.item-remove {
+    flex: none;
+    width: 24px;
+    background: none;
+    border: 0;
+    color: var(--muted);
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.item-remove:hover {
+    color: var(--red);
+}
+
+.item-add {
+    width: 100%;
+    margin: 8px 0 14px;
+    padding: 5px;
+    background: none;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
+.item-add:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+}
+
+.transfer-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.transfer-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border-radius: 10px;
+}
+
+.transfer-row.is-none {
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.tr-who {
+    font-weight: 900;
+    color: var(--text-bright);
+    white-space: nowrap;
+}
+
+.tr-amount {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--blue);
+}
+
+.tr-recv {
+    margin-left: auto;
+    font-size: 0.72rem;
+    color: var(--muted);
+}

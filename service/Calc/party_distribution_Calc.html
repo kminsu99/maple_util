@@ -33,6 +33,13 @@
         <p>아이템 판매 후 · 수수료 공제 · 균등 수령액 산출</p>
     </header>
 
+    <!-- 메뉴: 단일 분배(한 명이 팔고 나눔) / 다중 분배(여럿이 각자 팔고 정산, party_multi.js) -->
+    <nav class="calc-tabs" role="tablist" aria-label="분배 방식">
+        <button type="button" class="calc-tab" role="tab" data-tab="single" aria-controls="viewSingle" aria-selected="true">단일 분배</button>
+        <button type="button" class="calc-tab" role="tab" data-tab="multi" aria-controls="viewMulti" aria-selected="false">다중 분배</button>
+    </nav>
+
+    <section id="viewSingle" role="tabpanel">
     <!-- 판매가격 입력 -->
     <div class="sell-section">
         <div class="sell-label">판매 가격</div>
@@ -101,6 +108,18 @@
         </div>
         <div class="note" id="noteArea"></div>
     </div>
+    </section>
+
+    <!-- 다중 분배: 2~3인이 각자 판 아이템 → 서로 줄 금액 (party_multi.js) -->
+    <section id="viewMulti" role="tabpanel" hidden>
+        <div class="multi-count" role="group" aria-label="인원">
+            <span class="sell-label">인원</span>
+            <button type="button" class="count-btn" data-count="2" aria-pressed="false">2인</button>
+            <button type="button" class="count-btn" data-count="3" aria-pressed="true">3인</button>
+        </div>
+        <div class="party-area" id="multiPeople"></div>
+        <div class="summary" id="multiResult"></div>
+    </section>
 
     <script>
         Theme.mount(document.getElementById('btnTheme'));
@@ -347,6 +366,7 @@
         // 초기 계산
         calc();
     </script>
+    <script src="party_multi.js"></script>
 </body>
 
 </html>
