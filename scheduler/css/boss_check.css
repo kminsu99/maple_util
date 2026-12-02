@@ -355,7 +355,7 @@
     gap: 6px;
 }
 
-/* 클리어 행: 취소선 + 흐리게 (클리어 체크칸은 그대로) */
+/* 클리어 행: 흐리게 (클리어 체크칸은 그대로) */
 .boss-table tbody tr.is-cleared td {
     opacity: 0.55;
 }
@@ -371,12 +371,6 @@
 
 .boss-table tbody tr.is-cleared td.col-my .my-btn {
     opacity: 0.55;
-}
-
-.boss-table tbody tr.is-cleared .boss-name,
-.boss-table tbody tr.is-cleared .time-main {
-    text-decoration: line-through;
-    text-decoration-thickness: 2px;
 }
 
 /* 클리어 체크칸: API 값만 표시 (직접 선택 불가) */
