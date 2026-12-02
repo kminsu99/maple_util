@@ -121,7 +121,7 @@
             <tr data-row="${esc(row.rowKey)}" data-idx="${row.idx}" class="${row.done ? 'is-cleared' : ''}${opt.member ? ' is-member' : ''}"${opt.hidden ? ' hidden' : ''}
                 ${row.monthly ? '' : `title="끌어서 순서 변경${opt.member ? ' (묶음 안)' : ''}"`}>
                 ${pickCellHtml(row, opt)}
-                <td class="col-drag">${row.monthly ? '' : '<span class="drag-icon" aria-hidden="true"></span>'}</td>
+                <td class="col-drag">${row.monthly ? '' : '<span class="icon icon-drag drag-icon" aria-hidden="true"></span>'}</td>
                 <td class="col-clear">
                     <input class="clear-check" type="checkbox" ${row.done ? 'checked' : ''} disabled tabindex="-1"
                         aria-label="클리어 (API)" title="${row.done ? '클리어' : '미클리어'} (인게임 스케줄러 기준)">
@@ -182,7 +182,7 @@
         return `
             <tr class="group-head${t.allDone ? ' is-cleared' : ''}" title="끌어서 묶음 순서 변경">
                 <td class="col-pick"></td>
-                <td class="col-drag"><span class="drag-icon" aria-hidden="true"></span></td>
+                <td class="col-drag"><span class="icon icon-drag drag-icon" aria-hidden="true"></span></td>
                 <td class="col-clear">
                     <input class="clear-check" type="checkbox" ${t.allDone ? 'checked' : ''} disabled tabindex="-1"
                         aria-label="묶음 클리어 (API)" title="묶음 보스 모두 클리어하면 체크 (인게임 스케줄러 기준)">

@@ -164,6 +164,10 @@ input[type="number"]::-webkit-outer-spin-button {
     --icon: url(../img/house-arrow-left.svg);
 }
 
+.icon-drag {
+    --icon: url(../img/drag-svgrepo-com.svg);
+}
+
 .icon-info {
     --icon: url(../img/info.svg);
 }
