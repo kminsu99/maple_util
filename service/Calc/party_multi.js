@@ -6,7 +6,8 @@
  *  - 목표 금액 T: 남는 사람이 내놓는 합 ≥ 모자란 사람이 T가 되려고 받아야 하는 합 을 만족하는 가장 큰 정수
  * 탭: 주소 #multi 이면 다중 분배 (새로고침 · 링크 공유해도 유지)
  * 분류: 인원(2인 · 3인)이 위, 프로필이 그 아래 → 2인 프로필과 3인 프로필은 따로
- * 프로필: [프로필 1] [프로필 2] … [+] / 지금 프로필 이름을 누르면 이름 변경 (Enter · 바깥 클릭 = 확정, Esc = 취소)
+ * 프로필: [프로필 1 ⊗] [프로필 2 ⊗] … [+] / 지금 프로필 이름을 누르면 이름 변경 (Enter · 바깥 클릭 = 확정, Esc = 취소)
+ *         ⊗ = 삭제 (확인 창에서 [삭제] · [취소], 마지막 하나를 지우면 빈 프로필 1이 새로 생김)
  * 저장: localStorage 'maple_util_party_multi' =
  *       { count: 2|3, groups: { 2: 인원별, 3: 인원별 } }
  *       인원별 = { active: 프로필 id, profiles: [{ id, name, people: 파티원[] }] }
@@ -252,8 +253,12 @@
                 if (on && renaming) {
                     return `<input class="profile-name-input" type="text" maxlength="20" value="${esc(p.name)}" aria-label="프로필 이름">`;
                 }
-                return `<button type="button" class="profile-tab" data-profile="${p.id}" aria-pressed="${on}"
-                    title="${on ? '눌러서 이름 변경' : '이 프로필로 전환'}">${esc(p.name)}</button>`;
+                return `
+                    <span class="profile-chip${on ? ' is-on' : ''}">
+                        <button type="button" class="profile-tab" data-profile="${p.id}" aria-pressed="${on}"
+                            title="${on ? '눌러서 이름 변경' : '이 프로필로 전환'}">${esc(p.name)}</button>
+                        <button type="button" class="profile-del" data-del="${p.id}" title="프로필 삭제" aria-label="${esc(p.name)} 삭제"><span class="icon icon-x" aria-hidden="true"></span></button>
+                    </span>`;
             }).join('') + '<button type="button" class="profile-add" data-act="profile-add" title="프로필 추가" aria-label="프로필 추가">+</button>';
             const input = profilesEl.querySelector('.profile-name-input');
             if (input) {
@@ -337,6 +342,49 @@
                 </div>`;
         }
 
+        // 삭제 확인 창: [삭제] · [취소] (Esc · 바깥 = 취소)
+        const dialog = document.createElement('dialog');
+        dialog.className = 'confirm-dialog';
+        dialog.innerHTML = `
+            <form method="dialog">
+                <p class="confirm-msg"></p>
+                <div class="confirm-btns">
+                    <button type="submit" class="confirm-btn is-danger" value="delete">삭제</button>
+                    <button type="submit" class="confirm-btn" value="cancel">취소</button>
+                </div>
+            </form>`;
+        document.body.append(dialog);
+        let pendingDelete = null;
+        dialog.addEventListener('click', (e) => {
+            if (e.target === dialog) dialog.close('cancel'); // 바깥(배경) 클릭
+        });
+        dialog.addEventListener('close', () => {
+            const id = pendingDelete;
+            pendingDelete = null;
+            if (dialog.returnValue === 'delete' && id !== null) deleteProfile(id);
+        });
+
+        function askDelete(id) {
+            const p = group().profiles.find((x) => x.id === id);
+            if (!p) return;
+            pendingDelete = id;
+            dialog.returnValue = '';
+            dialog.querySelector('.confirm-msg').textContent = `${count()}인 '${p.name}' 프로필을 삭제할까요?`;
+            dialog.showModal();
+            dialog.querySelector('.confirm-btn:not(.is-danger)').focus();
+        }
+
+        function deleteProfile(id) {
+            const g = group();
+            const idx = g.profiles.findIndex((p) => p.id === id);
+            if (idx < 0) return;
+            g.profiles.splice(idx, 1);
+            if (!g.profiles.length) g.profiles.push(newProfile(1));
+            if (g.active === id) g.active = g.profiles[Math.max(0, idx - 1)].id;
+            renaming = false;
+            build();
+        }
+
         function finishRename(commit) {
             const input = profilesEl.querySelector('.profile-name-input');
             if (!renaming || !input) return;
@@ -366,6 +414,10 @@
                 renaming = false;
                 state.count = Number(btn.dataset.count) === 2 ? 2 : 3;
                 build();
+                return;
+            }
+            if (btn.dataset.del) {
+                askDelete(Number(btn.dataset.del));
                 return;
             }
             if (btn.dataset.profile) {
