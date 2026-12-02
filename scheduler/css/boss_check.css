@@ -355,6 +355,35 @@
     gap: 6px;
 }
 
+/* 미클리어 · 클리어 구분 줄: [▶ 클리어한 보스 n개 펼치기] (기본 접힘) */
+.boss-table tbody.cleared-divider td {
+    padding: 8px 8px 6px;
+    border-top: 2px solid var(--border);
+    text-align: left;
+}
+
+.cleared-toggle {
+    padding: 2px 6px;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.cleared-toggle:hover {
+    color: var(--text-bright);
+}
+
+.cleared-toggle .caret {
+    display: inline-block;
+    width: 1em;
+    font-size: 0.7rem;
+}
+
 /* 클리어 행: 흐리게 (클리어 체크칸은 그대로) */
 .boss-table tbody tr.is-cleared td {
     opacity: 0.55;

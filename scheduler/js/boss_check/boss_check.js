@@ -39,11 +39,14 @@
     // 묶기 중인 프로파일 이름 (저장 안 함)
     const pickMode = new Set();
     const picking = (name) => pickMode.has(name);
+    // 클리어한 보스 목록을 펼친 프로파일 이름 (저장 안 함, 기본 접힘)
+    const clearedOpenSet = new Set();
+    const clearedOpen = (name) => clearedOpenSet.has(name);
 
     function render() {
         if (view === 'profile' && !state.profiles[state.activeProfile]) view = 'summary';
         if (!BcView.VIEWS[view]) view = 'summary';
-        const ctx = { state, view, live, picks, picking };
+        const ctx = { state, view, live, picks, picking, clearedOpen };
         $menu.innerHTML = BcView.menuHtml(ctx);
         destroySortables();
         $view.innerHTML = BcView.VIEWS[view](ctx);
@@ -184,6 +187,14 @@
         set.clear();
         pickMode.delete(p.name);
         commit();
+    }
+
+    function toggleCleared(el) {
+        const p = profileOf(el);
+        if (!p) return;
+        if (clearedOpenSet.has(p.name)) clearedOpenSet.delete(p.name);
+        else clearedOpenSet.add(p.name);
+        render();
     }
 
     // 묶기 시작 · 취소: 묶기 칸 표시 전환 (취소하면 고른 보스도 비움)
@@ -387,6 +398,7 @@
         detail: toggleRatePop,
         'my-pick': pickMyRate,
         'order-reset': resetOrder,
+        'cleared-toggle': toggleCleared,
         'group-start': (el) => setPicking(el, true),
         'group-cancel': (el) => setPicking(el, false),
         'group-make': makeGroup,

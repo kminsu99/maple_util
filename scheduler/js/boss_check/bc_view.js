@@ -7,6 +7,7 @@
  * ctx = { state, view, live, picks, picking }
  *  - live: BcLive.create 결과, picks(프로파일 이름) → 묶기 선택한 행 키 Set
  *  - picking(프로파일 이름) → 묶기 중이면 true (아니면 묶기 칸 숨김)
+ *  - clearedOpen(프로파일 이름) → 클리어한 보스 목록을 펼쳤으면 true (기본 접힘)
  */
 (function () {
     'use strict';
@@ -183,18 +184,44 @@
             </tr>`;
     }
 
-    // 표시 항목 하나 = tbody 하나 (끌기 단위) / 월간은 고정
-    function itemHtml(ctx, p, item, baseMinutes) {
+    // 표시 항목 하나 = tbody 하나 (끌기 단위) / 월간은 고정 / hidden: 접힌 클리어 항목
+    function itemHtml(ctx, p, item, baseMinutes, hidden) {
         const picks = ctx.picks(p.name);
+        const hide = hidden ? ' hidden' : '';
         if (!item.gid) {
             const row = item.row;
-            return `<tbody class="${row.monthly ? '' : 'is-sortable'}">${rowHtml(p, row, baseMinutes, { picked: picks.has(row.rowKey) })}</tbody>`;
+            return `<tbody class="${row.monthly ? '' : 'is-sortable'}"${hide}>${rowHtml(p, row, baseMinutes, { picked: picks.has(row.rowKey) })}</tbody>`;
         }
         return `
-            <tbody class="is-sortable is-group" data-group="${esc(item.gid)}">
+            <tbody class="is-sortable is-group" data-group="${esc(item.gid)}"${hide}>
                 ${groupHeadHtml(p, item, baseMinutes)}
                 ${join(item.rows, (row) => rowHtml(p, row, baseMinutes, { member: true }))}
             </tbody>`;
+    }
+
+    // 클리어 항목: 보스 한 줄은 클리어, 묶음은 모두 클리어일 때만 (일부만 클리어면 미클리어 쪽에 남김)
+    const itemDone = (item) => (item.gid ? item.rows.every((r) => r.done) : item.row.done);
+
+    // 미클리어 항목 → 구분 줄 [클리어 n ▶ 펼치기] → 클리어 항목 (기본 접힘, 접혀도 끌기 순서 저장용으로 그려 둠)
+    function bodyHtml(ctx, p, rows, baseMinutes) {
+        const items = BcGroup.layout(p, rows);
+        const pending = items.filter((it) => !itemDone(it));
+        const cleared = items.filter(itemDone);
+        const html = join(pending, (it) => itemHtml(ctx, p, it, baseMinutes, false));
+        if (!cleared.length) return html;
+        const open = ctx.clearedOpen(p.name);
+        const count = cleared.reduce((n, it) => n + (it.gid ? it.rows.length : 1), 0);
+        return html + `
+            <tbody class="cleared-divider">
+                <tr>
+                    <td colspan="${11 + BUFFS.length}">
+                        <button type="button" class="cleared-toggle" data-act="cleared-toggle" aria-expanded="${open}">
+                            <span class="caret">${open ? '▼' : '▶'}</span> 클리어한 보스 ${count}개 ${open ? '접기' : '펼치기'}
+                        </button>
+                    </td>
+                </tr>
+            </tbody>`
+            + join(cleared, (it) => itemHtml(ctx, p, it, baseMinutes, !open));
     }
 
     // API 상태별 안내 문구 (표 대신 표시), 표를 그릴 수 있으면 ''
@@ -271,7 +298,7 @@
                                 ${buffHeadHtml()}
                             </tr>
                         </thead>
-                        ${join(BcGroup.layout(p, rows), (item) => itemHtml(ctx, p, item, baseMinutes))}
+                        ${bodyHtml(ctx, p, rows, baseMinutes)}
                     </table>
                 </div>
                 ${s.impossible ? `<p class="muted" style="margin-top:8px">※ '불가' 보스 ${s.impossible}개는 합계에서 제외</p>` : ''}
