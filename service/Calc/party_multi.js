@@ -5,11 +5,14 @@
  *  - 최소 수수료: 남는 사람만 주고 모자란 사람만 받음 (받은 걸 다시 넘기지 않음, 이체 최대 2번)
  *  - 목표 금액 T: 남는 사람이 내놓는 합 ≥ 모자란 사람이 T가 되려고 받아야 하는 합 을 만족하는 가장 큰 정수
  * 탭: 주소 #multi 이면 다중 분배 (새로고침 · 링크 공유해도 유지)
+ * 분류: 인원(2인 · 3인)이 위, 프로필이 그 아래 → 2인 프로필과 3인 프로필은 따로
  * 프로필: [프로필 1] [프로필 2] … [+] / 지금 프로필 이름을 누르면 이름 변경 (Enter · 바깥 클릭 = 확정, Esc = 취소)
  * 저장: localStorage 'maple_util_party_multi' =
- *       { active: 프로필 id, profiles: [{ id, name, count(2|3), sets: { 2: 파티원[], 3: 파티원[] } }] }
- *       파티원 = { mvp, other, items: [{ name, price(억, 입력 그대로) }] } / 2인 · 3인 입력은 따로 저장
- *       입력할 때마다 저장 → 새로고침해도 그대로 (예전 형식 { count, people } 은 프로필 1로 옮김)
+ *       { count: 2|3, groups: { 2: 인원별, 3: 인원별 } }
+ *       인원별 = { active: 프로필 id, profiles: [{ id, name, people: 파티원[] }] }
+ *       파티원 = { mvp, other, items: [{ name, price(억, 입력 그대로) }] }
+ *       입력할 때마다 저장 → 새로고침해도 그대로
+ *       예전 형식은 옮김: { count, people } → 그 인원의 프로필 1 / { active, profiles: [{ …, sets }] } → 입력이 있는 인원마다 같은 이름 프로필
  */
 (function () {
     'use strict';
@@ -33,32 +36,53 @@
     }
 
     function newProfile(id) {
-        return { id, name: `프로필 ${id}`, count: 3, sets: { 2: [], 3: [] } };
+        return { id, name: `프로필 ${id}`, people: [] };
     }
 
-    // 저장값 → 항상 올바른 모양 { active, profiles: [≥1] }
+    function cleanName(name, id) {
+        return typeof name === 'string' && name.trim() ? name.trim().slice(0, 20) : `프로필 ${id}`;
+    }
+
+    // 인원별 → 항상 { active, profiles: [≥1] }
+    function normalizeGroup(g) {
+        const profiles = (g && Array.isArray(g.profiles) ? g.profiles : [])
+            .filter((p) => p && Number.isInteger(p.id) && p.id > 0)
+            .map((p) => ({ id: p.id, name: cleanName(p.name, p.id), people: Array.isArray(p.people) ? p.people : [] }));
+        if (!profiles.length) profiles.push(newProfile(1));
+        const active = profiles.some((p) => p.id === (g && g.active)) ? g.active : profiles[0].id;
+        return { active, profiles };
+    }
+
+    // 저장값 → 항상 { count, groups: { 2, 3 } }
     function normalize(v) {
         if (v && Array.isArray(v.people)) {
-            // 예전 형식: 한 벌만 저장 → 프로필 1의 해당 인원에
-            const p = newProfile(1);
-            p.count = v.count === 2 ? 2 : 3;
-            p.sets[p.count] = v.people.slice(0, p.count);
-            return { active: 1, profiles: [p] };
+            // 예전 형식 1: 한 벌만 저장
+            const count = v.count === 2 ? 2 : 3;
+            const groups = { 2: null, 3: null };
+            groups[count] = { active: 1, profiles: [{ ...newProfile(1), people: v.people.slice(0, count) }] };
+            return { count, groups: { 2: normalizeGroup(groups[2]), 3: normalizeGroup(groups[3]) } };
         }
-        const profiles = (v && Array.isArray(v.profiles) ? v.profiles : [])
-            .filter((p) => p && Number.isInteger(p.id) && p.id > 0)
-            .map((p) => ({
-                id: p.id,
-                name: typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 20) : `프로필 ${p.id}`,
-                count: p.count === 2 ? 2 : 3,
-                sets: {
-                    2: p.sets && Array.isArray(p.sets[2]) ? p.sets[2] : [],
-                    3: p.sets && Array.isArray(p.sets[3]) ? p.sets[3] : [],
-                },
-            }));
-        if (!profiles.length) profiles.push(newProfile(1));
-        const active = profiles.some((p) => p.id === (v && v.active)) ? v.active : profiles[0].id;
-        return { active, profiles };
+        if (v && Array.isArray(v.profiles)) {
+            // 예전 형식 2: 프로필 안에 2인 · 3인 → 입력이 있는 인원 쪽에 같은 id · 이름으로
+            const groups = { 2: { active: null, profiles: [] }, 3: { active: null, profiles: [] } };
+            let count = 3;
+            v.profiles.forEach((p) => {
+                if (!p || !Number.isInteger(p.id)) return;
+                [2, 3].forEach((c) => {
+                    const people = p.sets && Array.isArray(p.sets[c]) ? p.sets[c] : [];
+                    if (!people.length) return;
+                    groups[c].profiles.push({ id: p.id, name: p.name, people });
+                    if (p.id === v.active) groups[c].active = p.id;
+                });
+                if (p.id === v.active) count = p.count === 2 ? 2 : 3;
+            });
+            return { count, groups: { 2: normalizeGroup(groups[2]), 3: normalizeGroup(groups[3]) } };
+        }
+        const groups = (v && v.groups) || {};
+        return {
+            count: v && v.count === 2 ? 2 : 3,
+            groups: { 2: normalizeGroup(groups[2]), 3: normalizeGroup(groups[3]) },
+        };
     }
 
     // ── 계산 (순수 함수) ──
@@ -201,8 +225,9 @@
         const state = normalize(loadSaved());
         let renaming = false;
 
-        const current = () => state.profiles.find((p) => p.id === state.active);
-        const count = () => current().count;
+        const count = () => state.count;
+        const group = () => state.groups[state.count];
+        const current = () => group().profiles.find((p) => p.id === group().active);
 
         function blocks() {
             return [...peopleEl.querySelectorAll('.multi-person')];
@@ -210,7 +235,7 @@
 
         // 지금 화면(프로필 · 인원)의 입력을 state에 넣고 저장
         function save() {
-            current().sets[count()] = blocks().map((b) => ({
+            current().people = blocks().map((b) => ({
                 mvp: b.querySelector('.p-mvp').checked,
                 other: b.querySelector('.p-other').checked,
                 items: [...b.querySelectorAll('.item-row')].map((r) => ({
@@ -222,8 +247,8 @@
         }
 
         function renderProfiles() {
-            profilesEl.innerHTML = state.profiles.map((p) => {
-                const on = p.id === state.active;
+            profilesEl.innerHTML = group().profiles.map((p) => {
+                const on = p.id === group().active;
                 if (on && renaming) {
                     return `<input class="profile-name-input" type="text" maxlength="20" value="${esc(p.name)}" aria-label="프로필 이름">`;
                 }
@@ -239,7 +264,7 @@
 
         // 프로필 · 인원이 바뀌면 파티원 칸을 다시 만듦
         function build() {
-            const set = current().sets[count()];
+            const set = current().people;
             peopleEl.innerHTML = NAMES.slice(0, count()).map((_, i) => personHtml(i, set[i])).join('');
             root.querySelectorAll('[data-count]').forEach((btn) => {
                 btn.setAttribute('aria-pressed', String(Number(btn.dataset.count) === count()));
@@ -338,25 +363,26 @@
             const btn = e.target.closest('button');
             if (!btn) return;
             if (btn.dataset.count) {
-                current().count = Number(btn.dataset.count);
+                renaming = false;
+                state.count = Number(btn.dataset.count) === 2 ? 2 : 3;
                 build();
                 return;
             }
             if (btn.dataset.profile) {
                 const id = Number(btn.dataset.profile);
-                if (id === state.active) {
+                if (id === group().active) {
                     renaming = true;
                     renderProfiles();
                 } else {
-                    state.active = id;
+                    group().active = id;
                     build();
                 }
                 return;
             }
             if (btn.dataset.act === 'profile-add') {
-                const id = Math.max(...state.profiles.map((p) => p.id)) + 1;
-                state.profiles.push(newProfile(id));
-                state.active = id;
+                const id = Math.max(...group().profiles.map((p) => p.id)) + 1;
+                group().profiles.push(newProfile(id));
+                group().active = id;
                 build();
                 return;
             }

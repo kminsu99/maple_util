@@ -111,12 +111,13 @@
 
     <!-- 다중 분배: 2~3인이 각자 판 아이템 → 서로 줄 금액 (party_multi.js) -->
     <section id="viewMulti" role="tabpanel" hidden>
-        <div class="multi-profiles" id="multiProfiles" role="group" aria-label="프로필"></div>
         <div class="multi-count" role="group" aria-label="인원">
             <span class="sell-label">인원</span>
             <button type="button" class="count-btn" data-count="2" aria-pressed="false">2인</button>
             <button type="button" class="count-btn" data-count="3" aria-pressed="true">3인</button>
         </div>
+        <!-- 프로필: 고른 인원 안에서만 (2인 프로필 · 3인 프로필 따로) -->
+        <div class="multi-profiles" id="multiProfiles" role="group" aria-label="프로필"></div>
         <div class="party-area" id="multiPeople"></div>
         <div class="summary" id="multiResult"></div>
     </section>
