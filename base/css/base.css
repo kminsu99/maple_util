@@ -146,6 +146,102 @@ input[type="number"]::-webkit-outer-spin-button {
     font-size: 1.35rem;
 }
 
+/* ── 헤더 바로가기 (base/js/shortcuts.js): 뒤로가기 옆 [링크들] [⊕] / [⊕] 누르면 아래에 고르기 창 ── */
+.site-header .shortcut-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin-right: auto;
+}
+
+.shortcut-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.shortcut-link {
+    padding: 3px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.shortcut-link:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* 지금 보고 있는 페이지 */
+.shortcut-link[aria-current="page"] {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.shortcut-add {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    background: none;
+    border: 0;
+    color: var(--muted);
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.shortcut-add:hover,
+.shortcut-add[aria-expanded="true"] {
+    color: var(--accent);
+}
+
+.shortcut-pop {
+    position: fixed;
+    z-index: 100;
+    min-width: 180px;
+    padding: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px var(--shadow);
+}
+
+.shortcut-pop-head {
+    padding: 2px 6px 6px;
+    font-size: 0.72rem;
+    color: var(--muted);
+}
+
+.shortcut-opt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px;
+    border-radius: 6px;
+    color: var(--text-bright);
+    font-size: 0.82rem;
+    cursor: pointer;
+}
+
+.shortcut-opt:hover {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.shortcut-opt input {
+    accent-color: var(--accent);
+}
+
+.shortcut-cur {
+    margin-left: auto;
+    font-size: 0.68rem;
+    color: var(--accent);
+}
+
 /* ── 아이콘 (base/img/*.svg) ──
  * svg 모양을 mask로 쓰고 색은 글자색(currentColor)으로 칠함 → 다크 · 라이트 테마에서 색만 바뀜
  * 크기는 글자 크기(1em), 새 아이콘은 .icon-이름 { --icon: url(../img/파일.svg) } 한 줄 추가
@@ -166,6 +262,10 @@ input[type="number"]::-webkit-outer-spin-button {
 
 .icon-drag {
     --icon: url(../img/drag-svgrepo-com.svg);
+}
+
+.icon-plus {
+    --icon: url(../img/circle-plus.svg);
 }
 
 .icon-info {
