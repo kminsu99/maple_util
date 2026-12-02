@@ -7,7 +7,8 @@
  *    · myKey: 내 배율로 고른 보스컷 키 (null = 행의 보스컷 키), addParty · addRate: 인원 × 배율 (빈칸·0 = null)
  *    · manualMin: 시간 직접입력(분, 빈칸·0 = null), 있으면 합계에 예상시간 대신 사용
  *    · group: 속한 묶음 id (groups의 키, 없으면 null)
- *  - groups: { [묶음 id]: { name, manualMin } }  같이 가는 보스 묶음 (프로파일마다 따로)
+ *  - groups: { [묶음 id]: { name, manualMin, folded } }  같이 가는 보스 묶음 (프로파일마다 따로)
+ *    · folded: 묶음 보스 줄 접힘 (머리 줄만 표시)
  *    · manualMin: 묶음시간(분, 빈칸·0 = null), 보스 합과 비교해 긴 쪽을 합계에 사용 (bc_estimate.js)
  *  - order: 보스 스케줄 표시 순서 '0x' + 16진수 13자리 (ORDER_SIZE개 필드)
  *    · 자리마다 기본 순서(BcLive rows 참고)의 번호, 앞자리부터 위에 표시 / 기본값 '0x0123456789abc'
@@ -74,6 +75,7 @@
         return {
             name: typeof x.name === 'string' ? x.name.trim() : '',
             manualMin: positiveDigits(x.manualMin, LIMITS.MANUAL_MIN_DIGITS),
+            folded: !!x.folded,
         };
     }
 

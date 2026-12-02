@@ -322,6 +322,20 @@
     font-weight: 700;
 }
 
+.group-fold {
+    width: 1.4em;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-size: 0.7rem;
+    cursor: pointer;
+}
+
+.group-fold:hover {
+    color: var(--text-bright);
+}
+
 .group-name {
     padding: 0;
     border: none;

@@ -117,7 +117,7 @@
             ? '<span class="time-impossible">불가</span>'
             : `<span class="time-main">${E.formatTime(est.seconds)}</span>`;
         return `
-            <tr data-row="${esc(row.rowKey)}" data-idx="${row.idx}" class="${row.done ? 'is-cleared' : ''}${opt.member ? ' is-member' : ''}"
+            <tr data-row="${esc(row.rowKey)}" data-idx="${row.idx}" class="${row.done ? 'is-cleared' : ''}${opt.member ? ' is-member' : ''}"${opt.hidden ? ' hidden' : ''}
                 ${row.monthly ? '' : `title="끌어서 순서 변경${opt.member ? ' (묶음 안)' : ''}"`}>
                 ${pickCellHtml(row, opt)}
                 <td class="col-drag">${row.monthly ? '' : '<span class="drag-icon" aria-hidden="true"></span>'}</td>
@@ -168,6 +168,8 @@
                         aria-label="묶음 클리어 (API)" title="묶음 보스 모두 클리어하면 체크 (인게임 스케줄러 기준)">
                 </td>
                 <td colspan="2" class="col-boss">
+                    <button type="button" class="group-fold" data-act="group-fold" aria-expanded="${!item.group.folded}"
+                        title="묶음 보스 ${item.group.folded ? '펼치기' : '접기'}">${item.group.folded ? '▶' : '▼'}</button>
                     <button type="button" class="group-name" data-act="group-rename" title="누르면 묶음 이름 변경">${esc(item.group.name || '묶음')}</button>
                     <span class="counter" title="클리어 / 묶음 보스">${t.cleared}/${n}</span>
                 </td>
@@ -195,7 +197,7 @@
         return `
             <tbody class="is-sortable is-group" data-group="${esc(item.gid)}"${hide}>
                 ${groupHeadHtml(p, item, baseMinutes)}
-                ${join(item.rows, (row) => rowHtml(p, row, baseMinutes, { member: true }))}
+                ${join(item.rows, (row) => rowHtml(p, row, baseMinutes, { member: true, hidden: item.group.folded }))}
             </tbody>`;
     }
 

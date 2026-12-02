@@ -178,7 +178,7 @@
             return;
         }
         const gid = current[0] || BcGroup.newId(p);
-        if (!p.groups[gid]) p.groups[gid] = { name: BcGroup.newName(p), manualMin: null };
+        if (!p.groups[gid]) p.groups[gid] = { name: BcGroup.newName(p), manualMin: null, folded: false };
         current.slice(1).forEach((g) => delete p.groups[g]);
         members.forEach((k) => {
             if (!p.rows[k]) p.rows[k] = BcStore.normalizeRow(null);
@@ -222,6 +222,14 @@
         if (!ctx) return;
         Object.values(ctx.p.rows).forEach((r) => { if (r.group === ctx.gid) r.group = null; });
         delete ctx.p.groups[ctx.gid];
+        commit();
+    }
+
+    // 묶음 보스 줄 접기 · 펼치기 (저장)
+    function toggleGroupFold(el) {
+        const ctx = groupCtx(el);
+        if (!ctx) return;
+        ctx.group.folded = !ctx.group.folded;
         commit();
     }
 
@@ -405,6 +413,7 @@
         'group-leave': leaveGroup,
         'group-ungroup': ungroup,
         'group-rename': renameGroup,
+        'group-fold': toggleGroupFold,
     };
 
     // 행 입력칸 변경: data-act → (conf, el) => void, 끝나면 commit
