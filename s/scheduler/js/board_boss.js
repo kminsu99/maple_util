@@ -165,7 +165,7 @@
             return BoardUI.sectionHtml({
                 key: 'boss',
                 title: '보스',
-                actions: BoardUI.moreLinkHtml('boss_check.html'),
+                actions: BoardUI.moreLinkHtml('boss/'),
                 gauges: BoardUI.worldGaugesHtml(model.gauges),
                 body: `
                     <div class="bm-scroll">

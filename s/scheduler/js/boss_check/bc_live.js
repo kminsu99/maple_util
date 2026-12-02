@@ -1,5 +1,5 @@
 /* ── 보스 체크: 넥슨 API 보스 스케줄 · 클리어 ──
- * API 키 · 호출은 scheduler.html과 공용 (js/api_key.js, js/nexon_api.js, js/scheduler_state.js)
+ * API 키 · 호출은 스케줄러(scheduler/index.html)와 공용 (js/api_key.js, js/nexon_api.js, js/scheduler_state.js)
  *  - 캐릭 찾기: 계정 캐릭터 목록에서 프로파일 이름(또는 처음 불러온 이름)과 같은 캐릭 → ocid 저장
  *  - 인게임 스케줄러에 등록된 월간 · 주간 보스 = 보스 스케줄, complete_flag = 클리어
  *  - 응답은 BcStore API 캐시에 저장, 키가 없거나 호출이 실패하면 저장된 응답으로 표시

@@ -1,5 +1,5 @@
 /* ── 상단 고정 헤더: 테마 버튼 · [API 키 등록] 버튼 + 키 입력 박스 ──
- * scheduler.html · boss_check.html 공용 (같은 마크업: #btnTheme, #btnApiKey, #apiKeyBox)
+ * scheduler/index.html · boss/index.html 공용 (같은 마크업: #btnTheme, #btnApiKey, #apiKeyBox)
  *  - 키가 없으면 박스를 열어 두고, 저장하면 닫고, 삭제하면 다시 연다
  *  - 키가 있을 때 박스 바깥을 누르면 닫는다
  * 의존: api_key.js, api_key_box.js, base/js/theme.js

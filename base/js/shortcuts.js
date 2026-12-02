@@ -16,11 +16,11 @@
 
     // 서비스 목록: 새 서비스는 여기에 한 줄 추가 (path는 사이트 루트 기준)
     const SERVICES = [
-        { id: 'scheduler', name: '스케줄러', path: 'service/scheduler/scheduler.html' },
-        { id: 'boss_check', name: '보스 스케줄', path: 'service/scheduler/boss_check.html' },
-        { id: 'party', name: '파티 분배', path: 'service/Calc/party_distribution_Calc.html' },
-        { id: 'artifact', name: '유니온 아티팩트', path: 'service/Calc/union_artifact_Calc.html' },
-        { id: 'coin', name: '유니온 코인', path: 'service/Calc/union_coin_Calc.html' },
+        { id: 'scheduler', name: '스케줄러', path: 's/scheduler/' },
+        { id: 'boss_check', name: '보스 스케줄', path: 's/scheduler/boss/' },
+        { id: 'party', name: '파티 분배', path: 's/Calc/party/' },
+        { id: 'artifact', name: '유니온 아티팩트', path: 's/Calc/artifact/' },
+        { id: 'coin', name: '유니온 코인', path: 's/Calc/coin/' },
     ];
 
     function load() {
@@ -40,8 +40,13 @@
         return new URL(s.path, ROOT);
     }
 
+    // 폴더 주소(…/scheduler/)와 …/scheduler/index.html 을 같은 페이지로 본다
+    function samePath(p) {
+        return p.replace(/index\.html$/, '');
+    }
+
     function isCurrent(s) {
-        return urlOf(s).pathname === location.pathname;
+        return samePath(urlOf(s).pathname) === samePath(location.pathname);
     }
 
     function mount(header) {

@@ -18,7 +18,8 @@
 
     // 월드(서버) 아이콘: img/world/서버이름.png
     //  - 챌린저스2·3·4 등은 챌린저스 아이콘 사용
-    const ICON_DIR = 'img/world/';
+    //  - 페이지 위치와 상관없이 이 파일 기준 경로 (scheduler/js/ → scheduler/img/world/)
+    const ICON_DIR = new URL('../img/world/', document.currentScript.src).href;
 
     function worldIconSrc(name) {
         const n = String(name || '').trim();

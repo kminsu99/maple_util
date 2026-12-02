@@ -6,23 +6,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유니온 아티팩트 계산기</title>
     <!-- 폰트: 로컬 Noto Sans KR · JetBrains Mono (외부 호출 없음) -->
-    <link rel="stylesheet" href="../../base/css/fonts/noto-sans-kr/noto-sans-kr.css">
-    <link rel="stylesheet" href="../../base/css/fonts/jetbrains-mono/jetbrains-mono.css">
-    <link rel="stylesheet" href="../../base/css/base.css">
-    <link rel="stylesheet" href="../../base/css/dark.css">
-    <link rel="stylesheet" href="../../base/css/light.css">
-    <link rel="stylesheet" href="common.css">
-    <link rel="stylesheet" href="union_artifact_Calc.css">
-    <script src="data/artifact_boss_exp.js"></script>
-    <script src="data/artifact_user_exp.js"></script>
+    <link rel="stylesheet" href="../../../base/css/fonts/noto-sans-kr/noto-sans-kr.css">
+    <link rel="stylesheet" href="../../../base/css/fonts/jetbrains-mono/jetbrains-mono.css">
+    <link rel="stylesheet" href="../../../base/css/base.css">
+    <link rel="stylesheet" href="../../../base/css/dark.css">
+    <link rel="stylesheet" href="../../../base/css/light.css">
+    <link rel="stylesheet" href="../common.css">
+    <link rel="stylesheet" href="../union_artifact_Calc.css">
+    <script src="../data/artifact_boss_exp.js"></script>
+    <script src="../data/artifact_user_exp.js"></script>
     <!-- 저장된 테마를 그리기 전에 적용 (깜빡임 방지) -->
-    <script src="../../base/js/theme.js"></script>
-    <script src="../../base/js/shortcuts.js" defer></script>
+    <script src="../../../base/js/theme.js"></script>
+    <script src="../../../base/js/shortcuts.js" defer></script>
 </head>
 
 <body>
     <header class="site-header">
-        <a class="back-link home-link" href="../../index.html" title="maple_util 홈" aria-label="maple_util 홈"><span class="icon icon-home" aria-hidden="true"></span></a>
+        <a class="back-link home-link" href="../../../index.html" title="maple_util 홈" aria-label="maple_util 홈"><span class="icon icon-home" aria-hidden="true"></span></a>
         <div class="key-corner">
             <div class="corner-row">
                 <button type="button" class="top-btn" id="btnTheme"></button>
@@ -146,7 +146,7 @@
     <!-- 보스 경험치 표 이미지 -->
     <dialog class="img-modal" id="bossTableModal" onclick="if (event.target === this) this.close()">
         <button type="button" class="img-modal-close" onclick="this.parentElement.close()" title="닫기">×</button>
-        <img src="data/artifact_boss_exp.png" alt="주간 보스 처치 경험치 표">
+        <img src="../data/artifact_boss_exp.png" alt="주간 보스 처치 경험치 표">
     </dialog>
 
     <script>

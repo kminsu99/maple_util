@@ -26,7 +26,7 @@
     // 섹션 순서 = 화면 순서, 맨 위 요약 카드 정보
     const SECTIONS = [
         { key: 'weekly', module: () => BoardWeekly, title: '주간 컨텐츠', reset: 'mon' },
-        { key: 'boss', module: () => BoardBoss, title: '보스', reset: null, more: 'boss_check.html' },
+        { key: 'boss', module: () => BoardBoss, title: '보스', reset: null, more: 'boss/' },
         { key: 'daily', module: () => BoardDaily, title: '일일 컨텐츠', reset: 'daily' },
     ];
 

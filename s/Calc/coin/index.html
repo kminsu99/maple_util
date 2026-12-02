@@ -6,21 +6,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유니온 코인 계산기</title>
     <!-- 폰트: 로컬 Noto Sans KR · JetBrains Mono (외부 호출 없음) -->
-    <link rel="stylesheet" href="../../base/css/fonts/noto-sans-kr/noto-sans-kr.css">
-    <link rel="stylesheet" href="../../base/css/fonts/jetbrains-mono/jetbrains-mono.css">
-    <link rel="stylesheet" href="../../base/css/base.css">
-    <link rel="stylesheet" href="../../base/css/dark.css">
-    <link rel="stylesheet" href="../../base/css/light.css">
-    <link rel="stylesheet" href="common.css">
-    <link rel="stylesheet" href="union_coin_Calc.css">
+    <link rel="stylesheet" href="../../../base/css/fonts/noto-sans-kr/noto-sans-kr.css">
+    <link rel="stylesheet" href="../../../base/css/fonts/jetbrains-mono/jetbrains-mono.css">
+    <link rel="stylesheet" href="../../../base/css/base.css">
+    <link rel="stylesheet" href="../../../base/css/dark.css">
+    <link rel="stylesheet" href="../../../base/css/light.css">
+    <link rel="stylesheet" href="../common.css">
+    <link rel="stylesheet" href="../union_coin_Calc.css">
     <!-- 저장된 테마를 그리기 전에 적용 (깜빡임 방지) -->
-    <script src="../../base/js/theme.js"></script>
-    <script src="../../base/js/shortcuts.js" defer></script>
+    <script src="../../../base/js/theme.js"></script>
+    <script src="../../../base/js/shortcuts.js" defer></script>
 </head>
 
 <body>
     <header class="site-header">
-        <a class="back-link home-link" href="../../index.html" title="maple_util 홈" aria-label="maple_util 홈"><span class="icon icon-home" aria-hidden="true"></span></a>
+        <a class="back-link home-link" href="../../../index.html" title="maple_util 홈" aria-label="maple_util 홈"><span class="icon icon-home" aria-hidden="true"></span></a>
         <div class="key-corner">
             <div class="corner-row">
                 <button type="button" class="top-btn" id="btnTheme"></button>
@@ -80,9 +80,9 @@
 
         // 항목별 단계당 개당 비용, 아이콘
         const ITEMS = [
-            { key: 'yubu', name: '유부', icon: 'data/union_buff_meso.webp', costs: { 3: 70, 2: 50, 1: 30 } },
-            { key: 'yuhaeng', name: '유행', icon: 'data/union_buff_drop.webp', costs: { 3: 70, 2: 50, 1: 30 } },
-            { key: 'yuhim', name: '유힘', icon: 'data/union_buff_stat.webp', costs: { 3: 30, 2: 20, 1: 10 } },
+            { key: 'yubu', name: '유부', icon: '../data/union_buff_meso.webp', costs: { 3: 70, 2: 50, 1: 30 } },
+            { key: 'yuhaeng', name: '유행', icon: '../data/union_buff_drop.webp', costs: { 3: 70, 2: 50, 1: 30 } },
+            { key: 'yuhim', name: '유힘', icon: '../data/union_buff_stat.webp', costs: { 3: 30, 2: 20, 1: 10 } },
         ];
 
         function fmt(n, digits = 0) {

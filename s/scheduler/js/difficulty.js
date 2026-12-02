@@ -18,7 +18,8 @@
     }
 
     // 난이도 이미지: img/difficulty/영문대문자.png (60×18)
-    const IMG_DIR = 'img/difficulty/';
+    // 페이지 위치와 상관없이 이 파일 기준 경로 (scheduler/js/ → scheduler/img/difficulty/)
+    const IMG_DIR = new URL('../img/difficulty/', document.currentScript.src).href;
 
     function badge(value) {
         // 값이 없어도 같은 폭의 빈 자리를 남겨 보스명 위치를 맞춘다

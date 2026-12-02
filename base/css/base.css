@@ -67,7 +67,7 @@ input[type="number"]::-webkit-outer-spin-button {
 
 /* ── 사이트 헤더 (모든 서비스 공통): ← 뒤로가기 | 테마 버튼 · [API 키 등록](API 쓰는 페이지만) ──
  * 마크업: header.site-header > a.back-link + .key-corner > .corner-row > #btnTheme(.top-btn) …
- * 테마 버튼은 base/js/theme.js, API 키 버튼 · 박스는 service/scheduler/js/page_header.js */
+ * 테마 버튼은 base/js/theme.js, API 키 버튼 · 박스는 s/scheduler/js/page_header.js */
 /* 상단 고정 헤더 (sticky): 스크롤해도 화면 맨 위에 붙어 있음
  * body 여백(위 32px, 좌우 16px)을 음수 margin으로 상쇄해 화면 폭 전체를 덮음 */
 .site-header {

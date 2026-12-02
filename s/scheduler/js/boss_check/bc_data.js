@@ -117,7 +117,8 @@
 
     // 도핑: 표 머리 = 이미지 + 아래 글자 (열 순서 = 배열 순서)
     //  - check: 체크박스 / champ: 유챔 숫자 입력
-    const BUFF_DIR = 'img/buff/';
+    // 페이지 위치와 상관없이 이 파일 기준 경로 (scheduler/js/boss_check/ → scheduler/img/buff/)
+    const BUFF_DIR = new URL('../../img/buff/', document.currentScript.src).href;
     const BUFFS = [
         { id: 'spread', kind: 'check', label: '뿌리기', img: '붕뿌_우뿌.png' },
         { id: 'champ', kind: 'champ', label: '유챔', img: '유챔.png' },

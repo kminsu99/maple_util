@@ -129,7 +129,7 @@
         return `<span class="sb-reset">초기화 ${Reset.untilText(Reset.nextReset(kind))}</span>`;
     }
 
-    // [자세히]: 다른 페이지로 이동하는 링크 버튼 (예: 보스 → boss_check.html)
+    // [자세히]: 다른 페이지로 이동하는 링크 버튼 (예: 보스 → boss/index.html)
     function moreLinkHtml(href) {
         return `<a class="sb-more" href="${esc(href)}">자세히</a>`;
     }
