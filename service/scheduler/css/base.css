@@ -1,4 +1,4 @@
-/* ── 스케줄러 공통 스타일 (출처 · 뒤로가기 · 월드 아이콘) ──
+/* ── 스케줄러 공통 스타일 (출처 · 월드 아이콘) ──
  * 색상 변수 · 초기화 · 헤더 등 기본 틀은 ../../../base/css/base.css 에서 불러온다.
  */
 
@@ -8,17 +8,6 @@
     text-align: center;
     font-size: 0.75rem;
     color: var(--muted);
-}
-
-/* 페이지 최상단 좌측 구석 고정 */
-.back-link {
-    font-size: 0.8rem;
-    color: var(--muted);
-    text-decoration: none;
-}
-
-.back-link:hover {
-    color: var(--accent);
 }
 
 /* 월드(서버) 아이콘: 글자 크기에 맞춰 표시 */
