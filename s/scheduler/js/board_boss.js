@@ -102,7 +102,7 @@
                 const ok = isDone(b);
                 return `
                     <li class="bm-item${ok ? ' is-done' : ''}">
-                        <span class="sb-mark" aria-hidden="true">${ok ? '✓' : ''}</span>
+                        <span class="sb-mark icon ${ok ? 'icon-square-check' : 'icon-square'}" aria-hidden="true"></span>
                         ${Difficulty.badge(b.difficulty)}
                         <span class="sb-name">${esc(b.content_name)}</span>
                         <span class="sr-only">${ok ? '완료' : '미완료'}</span>

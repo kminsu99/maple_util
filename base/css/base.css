@@ -288,6 +288,15 @@ input[type="number"]::-webkit-outer-spin-button {
     --icon: url(../img/chevrons-up.svg);
 }
 
+/* 체크 표시 전용 (입력 아닌 완료 표시 등) */
+.icon-square {
+    --icon: url(../img/square.svg);
+}
+
+.icon-square-check {
+    --icon: url(../img/square-check.svg);
+}
+
 /* ── 체크박스 (모든 서비스 공용) ──
  * 꺼짐: square.svg (흐린 글자색), 켜짐: square-check.svg (강조색)
  * 아이콘과 같은 mask 방식 → 테마에 따라 색만 바뀜

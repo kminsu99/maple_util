@@ -89,15 +89,11 @@
     min-width: 0;
 }
 
+/* 완료 표시: square.svg / square-check.svg 아이콘 (base/css/base.css .icon), 완료면 초록 */
 .sb-mark {
     flex: 0 0 16px;
     height: 16px;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    font-size: 0.7rem;
-    line-height: 14px;
-    text-align: center;
-    color: var(--on-green);
+    color: var(--muted);
 }
 
 .sb-name {
@@ -120,8 +116,7 @@
 }
 
 .sb-item.is-done .sb-mark {
-    background: var(--green);
-    border-color: var(--green);
+    color: var(--green);
 }
 
 .sb-item.is-done .sb-name {
@@ -338,8 +333,7 @@
 }
 
 .bm-item.is-done .sb-mark {
-    background: var(--green);
-    border-color: var(--green);
+    color: var(--green);
 }
 
 .bm-item.is-done .sb-name {
@@ -508,8 +502,7 @@
 }
 
 .sb-agg-item.is-done .sb-mark {
-    background: var(--green);
-    border-color: var(--green);
+    color: var(--green);
 }
 
 .sb-agg-item.is-done .sb-name {

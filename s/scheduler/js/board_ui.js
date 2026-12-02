@@ -63,7 +63,7 @@
     function itemHtml(name, sub, done, badge, extra) {
         return `
             <li class="sb-item${done ? ' is-done' : ''}">
-                <span class="sb-mark" aria-hidden="true">${done ? '✓' : ''}</span>
+                <span class="sb-mark icon ${done ? 'icon-square-check' : 'icon-square'}" aria-hidden="true"></span>
                 ${badge || ''}
                 <span class="sb-name">${esc(name)}</span>
                 ${sub ? `<span class="sb-sub">${esc(sub)}</span>` : ''}

@@ -291,7 +291,7 @@
             return `
                 <li class="sb-agg-item${rowDone ? ' is-done' : ''}${setting.hidden ? ' is-hidden' : ''}"${editing ? ` data-world="${esc(g.world)}" data-name="${esc(r.name)}"` : ''}>
                     ${editing ? orderBtnsHtml(g.world, r, idx, total) : ''}
-                    <span class="sb-mark" aria-hidden="true">${rowDone ? '✓' : ''}</span>
+                    <span class="sb-mark icon ${rowDone ? 'icon-square-check' : 'icon-square'}" aria-hidden="true"></span>
                     ${nameHtml(r.name)}
                     <span class="sb-agg-clear">클리어 ${count}</span>
                     ${names}
