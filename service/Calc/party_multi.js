@@ -99,8 +99,9 @@
         return `${(n / UK).toFixed(2)}억`;
     }
 
-    function money(n) {
-        return `${fmt(n)}<br><span class="uk-sub">${fmtUk(n)}</span>`;
+    // 금액 + 아래 줄에 x.xx억 / plain: 쉼표 없이 (정산 줄: 게임에 그대로 입력하기 쉽게)
+    function money(n, plain) {
+        return `${plain ? String(n) : fmt(n)}<br><span class="uk-sub">${fmtUk(n)}</span>`;
     }
 
     function esc(s) {
@@ -193,8 +194,8 @@
                 ? list.map((t) => `
                     <li class="transfer-row">
                         <span class="tr-who">${NAMES[t.from]} → ${NAMES[t.to]}</span>
-                        <span class="tr-amount">${money(t.amount)}</span>
-                        <span class="tr-recv">${NAMES[t.to]} 실수령 ${fmt(t.received)}</span>
+                        <span class="tr-amount">${money(t.amount, true)}</span>
+                        <span class="tr-recv">${NAMES[t.to]} 실수령 ${t.received}</span>
                     </li>`).join('')
                 : '<li class="transfer-row is-none">주고받을 금액 없음 (이미 같음)</li>';
 
@@ -208,11 +209,11 @@
                 <div class="summary-grid">
                     <div class="summary-item">
                         <div class="slabel">1인 수령 (목표)</div>
-                        <div class="sval">${fmt(r.T)}</div>
+                        <div class="sval">${money(r.T)}</div>
                     </div>
                     <div class="summary-item">
                         <div class="slabel">주고받기 수수료</div>
-                        <div class="sval">${fmt(r.transferFee)}</div>
+                        <div class="sval">${money(r.transferFee)}</div>
                     </div>
                 </div>
                 <div class="note">
