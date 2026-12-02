@@ -133,6 +133,41 @@
         // 입력 모드: 'uk' = 억 단위(소수점 허용), 'raw' = 메소 그대로
         let inputMode = 'uk';
 
+        // 저장: localStorage 'maple_util_party_single' = { mode, price(입력 그대로), leaderMvp, members: [{ otherServer, mvp }] }
+        // calc() 할 때마다 저장 → 새로고침해도 그대로
+        const SAVE_KEY = 'maple_util_party_single';
+        let restoring = false;
+
+        function saveState() {
+            if (restoring) return;
+            try {
+                localStorage.setItem(SAVE_KEY, JSON.stringify({
+                    mode: inputMode,
+                    price: document.getElementById('sellPrice').value,
+                    leaderMvp: document.getElementById('leaderMvp').checked,
+                    members: memberData.map(m => ({ otherServer: m.otherServer, mvp: m.mvp })),
+                }));
+            } catch (e) { }
+        }
+
+        function restoreState() {
+            let v = null;
+            try { v = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { }
+            if (!v || typeof v !== 'object') return;
+            restoring = true;
+            if (v.mode === 'raw') toggleMode();
+            document.getElementById('sellPrice').value = typeof v.price === 'string' ? v.price : '';
+            document.getElementById('leaderMvp').checked = v.leaderMvp !== false;
+            (Array.isArray(v.members) ? v.members.slice(0, MAX_MEMBERS) : []).forEach(sm => {
+                addMember();
+                const id = nextId;
+                document.getElementById(`m${id}-other`).checked = !!sm.otherServer;
+                document.getElementById(`m${id}-mvp`).checked = sm.mvp !== false;
+                updateMember(id);
+            });
+            restoring = false;
+        }
+
         function getSellPrice() {
             const v = document.getElementById('sellPrice').value;
             if (inputMode === 'uk') return Math.round((parseFloat(v) || 0) * UK);
@@ -361,9 +396,11 @@
                 noteHtml += `<span style="color:var(--muted);font-size:0.7rem">※ 1의 자리 이하 버림 적용 · 수수료 복리 계산</span>`;
             }
             document.getElementById('noteArea').innerHTML = noteHtml;
+            saveState();
         }
 
-        // 초기 계산
+        // 저장된 입력 복원 후 초기 계산
+        restoreState();
         calc();
     </script>
     <script src="party_multi.js"></script>

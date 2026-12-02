@@ -5,7 +5,8 @@
  *  - 최소 수수료: 남는 사람만 주고 모자란 사람만 받음 (받은 걸 다시 넘기지 않음, 이체 최대 2번)
  *  - 목표 금액 T: 남는 사람이 내놓는 합 ≥ 모자란 사람이 T가 되려고 받아야 하는 합 을 만족하는 가장 큰 정수
  * 탭: 주소 #multi 이면 다중 분배 (새로고침 · 링크 공유해도 유지)
- * 저장: 없음 (입력값은 페이지를 닫으면 사라짐)
+ * 저장: localStorage 'maple_util_party_multi' = { count, people: [{ mvp, other, items: [{ name, price(억, 입력 그대로) }] }] }
+ *       입력할 때마다 저장 → 새로고침해도 그대로
  */
 (function () {
     'use strict';
@@ -13,6 +14,20 @@
     const UK = 100000000;
     const NAMES = ['A', 'B', 'C'];
     const MAX_ITEMS = 10;
+    const KEY = 'maple_util_party_multi';
+
+    function loadSaved() {
+        try {
+            const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+            return v && typeof v === 'object' ? v : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function store(v) {
+        try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { }
+    }
 
     // ── 계산 (순수 함수) ──
 
@@ -108,26 +123,30 @@
         return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     }
 
-    function itemRowHtml() {
+    function itemRowHtml(item) {
+        const it = item || {};
         return `
             <div class="item-row">
-                <input class="item-name" type="text" maxlength="30" placeholder="아이템명" aria-label="아이템명">
-                <input class="item-price" type="number" min="0" step="any" placeholder="판매가 (억)" aria-label="판매가 (억)">
+                <input class="item-name" type="text" maxlength="30" placeholder="아이템명" aria-label="아이템명" value="${esc(it.name || '')}">
+                <input class="item-price" type="number" min="0" step="any" placeholder="판매가 (억)" aria-label="판매가 (억)" value="${esc(it.price || '')}">
                 <button type="button" class="item-remove" data-act="item-remove" title="아이템 삭제" aria-label="아이템 삭제">×</button>
             </div>`;
     }
 
-    function personHtml(i) {
+    // saved: 저장된 { mvp, other, items } (없으면 기본값)
+    function personHtml(i, saved) {
+        const sp = saved || {};
+        const items = Array.isArray(sp.items) && sp.items.length ? sp.items.slice(0, MAX_ITEMS) : [null];
         return `
             <div class="block member multi-person" data-p="${i}">
                 <div class="block-header">
                     <span class="block-title">파티원 ${NAMES[i]}</span>
                 </div>
                 <div class="block-checks">
-                    <label class="chk-wrap"><input type="checkbox" class="p-mvp" checked><span>MVP</span></label>
-                    <label class="chk-wrap"><input type="checkbox" class="p-other"><span>타서버</span></label>
+                    <label class="chk-wrap"><input type="checkbox" class="p-mvp" ${sp.mvp === false ? '' : 'checked'}><span>MVP</span></label>
+                    <label class="chk-wrap"><input type="checkbox" class="p-other" ${sp.other ? 'checked' : ''}><span>타서버</span></label>
                 </div>
-                <div class="item-list">${itemRowHtml()}</div>
+                <div class="item-list">${items.map(itemRowHtml).join('')}</div>
                 <button type="button" class="item-add" data-act="item-add">+ 아이템 추가</button>
                 <div class="fee-info p-fee">—</div>
                 <div class="amount-row">
@@ -146,9 +165,25 @@
     function mountMulti(root) {
         const peopleEl = root.querySelector('#multiPeople');
         const resultEl = root.querySelector('#multiResult');
-        let count = 3;
+        const saved = loadSaved() || {};
+        let count = saved.count === 2 ? 2 : 3;
 
-        peopleEl.innerHTML = NAMES.map((_, i) => personHtml(i)).join('');
+        peopleEl.innerHTML = NAMES.map((_, i) => personHtml(i, (saved.people || [])[i])).join('');
+
+        // 숨긴 C까지 전부 저장 (2인 ↔ 3인 바꿔도 유지)
+        function save() {
+            store({
+                count,
+                people: [...peopleEl.querySelectorAll('.multi-person')].map((b) => ({
+                    mvp: b.querySelector('.p-mvp').checked,
+                    other: b.querySelector('.p-other').checked,
+                    items: [...b.querySelectorAll('.item-row')].map((r) => ({
+                        name: r.querySelector('.item-name').value,
+                        price: r.querySelector('.item-price').value,
+                    })),
+                })),
+            });
+        }
 
         function blocks() {
             return [...peopleEl.querySelectorAll('.multi-person')].slice(0, count);
@@ -166,6 +201,7 @@
         }
 
         function render() {
+            save();
             peopleEl.querySelectorAll('.multi-person').forEach((b, i) => { b.hidden = i >= count; });
             root.querySelectorAll('[data-count]').forEach((btn) => {
                 btn.setAttribute('aria-pressed', String(Number(btn.dataset.count) === count));
@@ -238,6 +274,7 @@
                 if (list.children.length >= MAX_ITEMS) return;
                 list.insertAdjacentHTML('beforeend', itemRowHtml());
                 list.lastElementChild.querySelector('.item-name').focus();
+                save();
             } else if (btn.dataset.act === 'item-remove' && person) {
                 const list = person.querySelector('.item-list');
                 const row = btn.closest('.item-row');
