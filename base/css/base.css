@@ -232,10 +232,6 @@ input[type="number"]::-webkit-outer-spin-button {
     background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
-.shortcut-opt input {
-    accent-color: var(--accent);
-}
-
 .shortcut-cur {
     margin-left: auto;
     font-size: 0.68rem;
@@ -290,6 +286,39 @@ input[type="number"]::-webkit-outer-spin-button {
 
 .icon-chevrons-up {
     --icon: url(../img/chevrons-up.svg);
+}
+
+/* ── 체크박스 (모든 서비스 공용) ──
+ * 꺼짐: square.svg (흐린 글자색), 켜짐: square-check.svg (강조색)
+ * 아이콘과 같은 mask 방식 → 테마에 따라 색만 바뀜
+ * 크기는 각 서비스 CSS의 width/height, 켜짐 색은 --chk-on 으로 바꿈 (예: 클리어 체크는 초록)
+ * :where()로 우선순위 0 → 서비스 CSS의 클래스 규칙이 항상 이김 */
+:where(input[type="checkbox"]) {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    flex: none;
+    border: none;
+    border-radius: 0;
+    vertical-align: middle;
+    cursor: pointer;
+    background-color: var(--muted);
+    -webkit-mask: url(../img/square.svg) center / contain no-repeat;
+    mask: url(../img/square.svg) center / contain no-repeat;
+}
+
+:where(input[type="checkbox"]:checked) {
+    background-color: var(--chk-on, var(--accent));
+    -webkit-mask-image: url(../img/square-check.svg);
+    mask-image: url(../img/square-check.svg);
+}
+
+/* mask가 outline까지 잘라서 포커스는 색으로 표시 */
+:where(input[type="checkbox"]:hover:not(:disabled)),
+:where(input[type="checkbox"]:focus-visible) {
+    background-color: var(--chk-on, var(--accent));
 }
 
 .top-btn:disabled {

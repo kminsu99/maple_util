@@ -127,35 +127,10 @@
     user-select: none;
 }
 
+/* 모양(square · square-check)은 base/css/base.css 공용 */
 .chk-wrap input[type="checkbox"] {
-    appearance: none;
     width: 18px;
     height: 18px;
-    border: 2px solid var(--border);
-    border-radius: 5px;
-    background: var(--surface2);
-    cursor: pointer;
-    transition: all 0.15s;
-    position: relative;
-    flex-shrink: 0;
-}
-
-.chk-wrap input[type="checkbox"]:checked {
-    background: var(--accent);
-    border-color: var(--accent);
-}
-
-.chk-wrap input[type="checkbox"]:checked::after {
-    content: '';
-    position: absolute;
-    left: 3px;
-    top: 0px;
-    width: 8px;
-    height: 12px;
-    border: 2px solid var(--on-accent);
-    border-top: none;
-    border-left: none;
-    transform: rotate(40deg);
 }
 
 .chk-wrap span {
