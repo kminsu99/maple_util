@@ -2,6 +2,7 @@
  * API 키 · 호출은 스케줄러(scheduler/index.html)와 공용 (js/api_key.js, js/nexon_api.js, js/scheduler_state.js)
  *  - 캐릭 찾기: 계정 캐릭터 목록에서 프로파일 이름(또는 처음 불러온 이름)과 같은 캐릭 → ocid 저장
  *  - 인게임 스케줄러에 등록된 월간 · 주간 보스 = 보스 스케줄, complete_flag = 클리어
+ *  - API 호출은 [갱신] 버튼을 눌렀을 때만 (페이지를 열 때는 저장된 응답만 표시: showCache)
  *  - 응답은 BcStore API 캐시에 저장, 키가 없거나 호출이 실패하면 저장된 응답으로 표시
  * 의존: api_key.js, nexon_api.js, scheduler_state.js, boss_check/bc_data.js, bc_boss_key.js, bc_store.js
  *
@@ -28,7 +29,6 @@
         const live = {};
         const cache = BcStore.loadApiCache();
         let loading = false;
-        let lastLoad = 0;
 
         const saveCache = () => BcStore.saveApiCache(cache);
 
@@ -66,6 +66,17 @@
             }
         }
 
+        // API 호출 없이 저장된 응답만 표시 (없으면 idle = [갱신] 안내), 조회 결과가 있는 프로파일은 그대로
+        function showCache() {
+            Object.values(opts.profiles()).forEach((p) => {
+                if (live[p.name]) return;
+                const c = cache[p.name];
+                live[p.name] = c && Array.isArray(c.bosses)
+                    ? { status: 'ok', bosses: c.bosses, at: c.at }
+                    : fail('idle', '');
+            });
+        }
+
         // 모든 프로파일 조회 (순서대로, 끝날 때마다 onUpdate), 끝나면 onDone (ocid · 레벨 저장)
         async function loadAll() {
             const profiles = Object.values(opts.profiles());
@@ -76,7 +87,6 @@
                 return;
             }
             loading = true;
-            lastLoad = Date.now();
             profiles.forEach((p) => { live[p.name] = { status: 'loading', bosses: [] }; });
             opts.onUpdate();
             let chars = null;
@@ -159,11 +169,11 @@
             info: (name) => live[name],
             rows,
             loadAll,
+            showCache,
             rename,
             remove,
             clear,
             isLoading: () => loading,
-            sinceLastLoad: () => Date.now() - lastLoad,
         };
     }
 

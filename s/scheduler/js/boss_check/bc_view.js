@@ -250,7 +250,8 @@
 
     // API 상태별 안내 문구 (표 대신 표시), 표를 그릴 수 있으면 ''
     function liveMessage(info) {
-        if (!info || info.status === 'loading') return 'API에서 보스 스케줄을 불러오는 중…';
+        if (!info || info.status === 'idle') return '위쪽 [갱신]을 누르면 API에서 보스 스케줄을 불러옵니다.';
+        if (info.status === 'loading') return 'API에서 보스 스케줄을 불러오는 중…';
         if (info.status === 'nokey') return '오른쪽 위 [API 키 등록]에서 넥슨 오픈API 키를 등록하세요.';
         if (info.status === 'error') return `불러오기 실패: ${esc(info.msg || '')}`;
         return '';

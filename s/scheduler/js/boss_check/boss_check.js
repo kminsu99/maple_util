@@ -310,8 +310,8 @@
         }
         state.activeProfile = key || info.name;
         view = 'profile';
+        live.showCache();
         commit();
-        if (!key) live.loadAll(); // 새 프로파일의 보스 스케줄 가져오기
         toast(`붙여넣기: ${state.activeProfile} ${key ? '배율 갱신' : '새 프로파일'} (보스 ${Object.keys(bosses).length}개)`);
         return true;
     }
@@ -370,9 +370,9 @@
         state = BcStore.normalizeState(data);
         live.clear();
         view = state.activeProfile ? 'profile' : 'summary';
+        live.showCache();
         commit();
         toast('백업을 불러왔습니다');
-        live.loadAll();
     }
 
     /* ════════════════ 이벤트 ════════════════ */
@@ -520,15 +520,8 @@
 
     /* ════════════════ 시작 ════════════════ */
 
-    const REFRESH_MS = 5 * 60 * 1000; // 탭을 다시 볼 때 이 시간이 지났으면 API 다시 조회
-
+    // API 호출은 [갱신] 버튼을 눌렀을 때만, 처음에는 저장된 응답으로 표시
     PageHeader.mount();
-    ApiKey.onChange(() => live.loadAll()); // 키 저장 · 삭제 시 다시 조회 (키 없으면 저장된 응답 표시)
+    live.showCache();
     render();
-    live.loadAll();
-
-    // 탭을 오래 열어 둔 뒤 다시 볼 때 클리어 다시 조회
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && live.sinceLastLoad() > REFRESH_MS) live.loadAll();
-    });
 })();
