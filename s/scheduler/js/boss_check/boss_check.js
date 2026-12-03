@@ -31,7 +31,7 @@
         if (!BcStore.save(state)) toast('저장에 실패했습니다 (저장 공간 부족 또는 사생활 보호 모드)');
     }
 
-    const live = BcLive.create({ profiles: () => state.profiles, onUpdate: render, onDone: saveState });
+    const live = BcLive.create({ profiles: () => state.profiles, onUpdate: render, onDone: () => { saveState(); render(); } });
 
     // 묶기 선택 (저장 안 함): { [프로파일 이름]: Set(행 키) }
     const pickSets = {};
@@ -412,6 +412,7 @@
     const CLICK = {
         tab: (el) => openProfile(el.dataset.name),
         view: (el) => showView(el.dataset.view),
+        refresh: () => live.loadAll(),
         rename: (el) => renameProfile(profileOf(el)),
         delete: (el) => deleteProfile(profileOf(el)),
         'backup-export': exportBackup,

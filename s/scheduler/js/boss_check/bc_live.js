@@ -162,6 +162,7 @@
             rename,
             remove,
             clear,
+            isLoading: () => loading,
             sinceLastLoad: () => Date.now() - lastLoad,
         };
     }

@@ -19,10 +19,10 @@
     const badge = (difficulty) => Difficulty.badge(difficulty);
     const join = (list, fn) => list.map(fn).join('');
 
-    /* ── 메뉴: [전체 요약] [프로파일 탭들] ······ [붙여넣기] [백업] [설정] ── */
+    /* ── 메뉴: [전체 요약] [프로파일 탭들] ······ [붙여넣기] [백업] [설정] [갱신] ── */
 
     function menuHtml(ctx) {
-        const { state, view } = ctx;
+        const { state, view, live } = ctx;
         const btn = (active, attrs, text, extra) =>
             `<button type="button" class="top-btn${extra || ''}${active ? ' is-active' : ''}" ${attrs}>${text}</button>`;
         const viewBtn = (name, text, extra) => btn(view === name, `data-act="view" data-view="${name}"`, text, extra);
@@ -33,7 +33,9 @@
             + '<span class="menu-sep"></span>'
             + viewBtn('paste', '붙여넣기', ' is-primary')
             + viewBtn('backup', '백업')
-            + viewBtn('settings', '설정');
+            + viewBtn('settings', '설정')
+            // [갱신]: 모든 프로파일 보스 스케줄 다시 조회 (조회 중에는 비활성)
+            + btn(false, `data-act="refresh"${live.isLoading() ? ' disabled' : ''}`, live.isLoading() ? '갱신 중…' : '갱신');
     }
 
     /* ── 프로파일 머리 (캐릭 정보 + 이름 변경 · 삭제) ── */
