@@ -181,7 +181,7 @@
             return;
         }
         const gid = current[0] || BcGroup.newId(p);
-        if (!p.groups[gid]) p.groups[gid] = { name: BcGroup.newName(p), manualMin: null, folded: false, color: BcStore.nextGroupColor(p.groups) };
+        if (!p.groups[gid]) p.groups[gid] = { name: BcGroup.newName(p), manualSec: null, folded: false, color: BcStore.nextGroupColor(p.groups) };
         current.slice(1).forEach((g) => delete p.groups[g]);
         members.forEach((k) => {
             if (!p.rows[k]) p.rows[k] = BcStore.normalizeRow(null);
@@ -436,18 +436,28 @@
     const ROW_CHANGE = {
         'add-party': (conf, el) => { conf.addParty = BcStore.positiveDigits(el.value, LIMITS.PARTY_DIGITS); },
         'add-rate': (conf, el) => { conf.addRate = BcStore.positiveDigits(el.value, LIMITS.RATE_DIGITS); },
-        'manual-min': (conf, el) => { conf.manualMin = BcStore.positiveDigits(el.value, LIMITS.MANUAL_MIN_DIGITS); },
+        'manual-min': (conf, el) => { conf.manualSec = manualSecInput(el.value, conf.manualSec); },
         buff: (conf, el) => { conf.buff[el.dataset.buff] = el.checked; },
         'champ-num': (conf, el) => { conf.buff.champ = BcStore.champDigits(el.value); },
     };
+
+    // 시간 직접입력 칸 값 → 초 ('xx' = 분, 'xx:xx' = 분:초), 형식이 틀리면 이전 값 유지
+    function manualSecInput(value, prev) {
+        const sec = BcStore.parseManualTime(value);
+        return sec === undefined ? prev : sec;
+    }
 
     // 숫자만 입력되는 칸: data-act → 최대 자리수
     const DIGIT_INPUTS = {
         'champ-num': LIMITS.CHAMP_DIGITS,
         'add-party': LIMITS.PARTY_DIGITS,
         'add-rate': LIMITS.RATE_DIGITS,
-        'manual-min': LIMITS.MANUAL_MIN_DIGITS,
-        'group-min': LIMITS.MANUAL_MIN_DIGITS,
+    };
+
+    // 시간 직접입력 칸 (숫자 + ':' 하나): data-act → 최대 글자 수
+    const TIME_INPUTS = {
+        'manual-min': LIMITS.MANUAL_TIME_CHARS,
+        'group-min': LIMITS.MANUAL_TIME_CHARS,
     };
 
     function onClick(e) {
@@ -482,7 +492,7 @@
         }
         if (act === 'group-min') {
             const ctx = groupCtx(el);
-            if (ctx) ctx.group.manualMin = BcStore.positiveDigits(el.value, LIMITS.MANUAL_MIN_DIGITS);
+            if (ctx) ctx.group.manualSec = manualSecInput(el.value, ctx.group.manualSec);
             commit();
             return;
         }
@@ -493,19 +503,26 @@
         commit();
     });
 
-    // 숫자 칸: 입력 중 숫자 외 글자 · 넘치는 자리 제거
+    // 숫자 칸: 입력 중 숫자 외 글자 · 넘치는 자리 제거 / 시간 칸은 ':' 하나까지 허용
     $view.addEventListener('input', (e) => {
         const el = e.target;
-        const max = DIGIT_INPUTS[el.dataset.act];
-        if (!max) return;
-        const digits = el.value.replace(/\D/g, '').slice(0, max);
-        if (digits !== el.value) el.value = digits;
+        const act = el.dataset.act;
+        let text;
+        if (DIGIT_INPUTS[act]) {
+            text = el.value.replace(/\D/g, '').slice(0, DIGIT_INPUTS[act]);
+        } else if (TIME_INPUTS[act]) {
+            const [head, ...rest] = el.value.replace(/[^\d:]/g, '').split(':');
+            text = (rest.length ? `${head}:${rest.join('')}` : head).slice(0, TIME_INPUTS[act]);
+        } else {
+            return;
+        }
+        if (text !== el.value) el.value = text;
     });
 
     // 엔터 키로 입력 확정
     $view.addEventListener('keydown', (e) => {
         const act = e.target.dataset.act;
-        if (e.key === 'Enter' && (act in DIGIT_INPUTS || act === 'base-minutes' || act === 'group-name')) e.target.blur();
+        if (e.key === 'Enter' && (act in DIGIT_INPUTS || act in TIME_INPUTS || act === 'base-minutes' || act === 'group-name')) e.target.blur();
     });
 
     // 바깥 클릭: 내 배율 목록 닫기

@@ -2,15 +2,16 @@
  * state = { version, settings: { baseMinutes }, activeProfile, profiles: { [이름]: profile } }
  * profile = { level, name, job, csvName(처음 불러온 이름), ocid, bosses, rows }
  *  - bosses: { '이름|난이도': { csvRate } }  환산 붙여넣기 배율 (1인 기준)
- *  - rows: { [행 키]: { myKey, addParty, addRate, manualMin, buff } }  보스 스케줄 행마다 사용자가 바꾼 값
+ *  - rows: { [행 키]: { myKey, addParty, addRate, manualSec, buff } }  보스 스케줄 행마다 사용자가 바꾼 값
  *    · 행 키 = 보스컷 키, 보스컷에 없는 보스는 'api:' + API 이름|난이도
  *    · myKey: 내 배율로 고른 보스컷 키 (null = 행의 보스컷 키), addParty · addRate: 인원 × 배율 (빈칸·0 = null)
- *    · manualMin: 시간 직접입력(분, 빈칸·0 = null), 있으면 합계에 예상시간 대신 사용
+ *    · manualSec: 시간 직접입력(초, 빈칸·0 = null), 있으면 합계에 예상시간 대신 사용
+ *      입력 'xx' = xx분, 'xx:xx' = xx분 xx초 / 예전 저장값 manualMin(분)은 초로 바꿔 읽음
  *    · group: 속한 묶음 id (groups의 키, 없으면 null)
- *  - groups: { [묶음 id]: { name, manualMin, folded } }  같이 가는 보스 묶음 (프로파일마다 따로)
+ *  - groups: { [묶음 id]: { name, manualSec, folded } }  같이 가는 보스 묶음 (프로파일마다 따로)
  *    · folded: 묶음 보스 줄 접힘 (머리 줄만 표시)
  *    · color: 묶음 색 '#rrggbb' (없으면 안 쓰는 색 자동)
- *    · manualMin: 묶음시간(분, 빈칸·0 = null), 보스 합과 비교해 긴 쪽을 합계에 사용 (bc_estimate.js)
+ *    · manualSec: 묶음시간(초, 빈칸·0 = null), 보스 합과 비교해 긴 쪽을 합계에 사용 (bc_estimate.js), 입력 형식은 rows와 같음
  *  - order: 보스 스케줄 표시 순서 '0x' + 16진수 13자리 (ORDER_SIZE개 필드)
  *    · 자리마다 기본 순서(BcLive rows 참고)의 번호, 앞자리부터 위에 표시 / 기본값 '0x0123456789abc'
  *  - 클리어 여부는 저장하지 않음 (매번 API에서 가져옴)
@@ -43,6 +44,35 @@
         return n > 0 ? n : null;
     }
 
+    // 시간 직접입력 칸 → 초: 'xx' = xx분, 'xx:xx' = xx분 xx초 (초는 0~59)
+    //  빈칸·0 = null, 형식이 틀리면 undefined (이전 값 유지)
+    function parseManualTime(value) {
+        const s = String(value ?? '').trim();
+        if (s === '') return null;
+        const m = s.match(/^(\d{1,3})(?::(\d{1,2}))?$/);
+        if (!m) return undefined;
+        const sec = m[2] === undefined ? 0 : parseInt(m[2], 10);
+        if (sec > 59) return undefined;
+        const total = parseInt(m[1], 10) * 60 + sec;
+        return total > 0 ? total : null;
+    }
+
+    // 초 → 시간 직접입력 칸 표시: 초가 0이면 'xx', 아니면 'xx:ss'
+    function formatManualTime(seconds) {
+        if (!seconds) return '';
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return s ? `${m}:${String(s).padStart(2, '0')}` : String(m);
+    }
+
+    // 저장값 → 시간 직접입력(초): manualSec, 없으면 예전 manualMin(분) × 60
+    function manualSecOf(x) {
+        const sec = Number(x.manualSec);
+        if (Number.isInteger(sec) && sec > 0) return sec;
+        const min = positiveDigits(x.manualMin, LIMITS.MANUAL_MIN_DIGITS);
+        return min ? min * 60 : null;
+    }
+
     // 유챔: 0 이상 정수
     function champDigits(value) {
         return Util.digitsInt(value, LIMITS.CHAMP_DIGITS) || 0;
@@ -65,7 +95,7 @@
             myKey: typeof x.myKey === 'string' && x.myKey ? x.myKey : null,
             addParty: positiveDigits(x.addParty, LIMITS.PARTY_DIGITS),
             addRate: positiveDigits(x.addRate, LIMITS.RATE_DIGITS),
-            manualMin: positiveDigits(x.manualMin, LIMITS.MANUAL_MIN_DIGITS),
+            manualSec: manualSecOf(x),
             buff: normalizeBuff(x.buff),
             group: typeof x.group === 'string' && x.group ? x.group : null,
         };
@@ -87,7 +117,7 @@
         const x = isObject(g) ? g : {};
         return {
             name: typeof x.name === 'string' ? x.name.trim() : '',
-            manualMin: positiveDigits(x.manualMin, LIMITS.MANUAL_MIN_DIGITS),
+            manualSec: manualSecOf(x),
             folded: !!x.folded,
             color: normalizeColor(x.color),
         };
@@ -178,7 +208,7 @@
     const saveApiCache = (cache) => Store.save(API_CACHE_NAME, cache);
 
     window.BcStore = Object.freeze({
-        defaultState, normalizeState, normalizeRow, positiveDigits, champDigits,
+        defaultState, normalizeState, normalizeRow, positiveDigits, champDigits, parseManualTime, formatManualTime,
         DEFAULT_ORDER, orderFrom, orderIndices, normalizeColor, nextGroupColor,
         load, save, loadApiCache, saveApiCache,
     });

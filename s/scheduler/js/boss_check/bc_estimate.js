@@ -46,9 +46,9 @@
         return { adj, seconds: estimateSeconds(adj, baseMinutes) };
     }
 
-    // 합계에 쓰는 행 시간(초): 시간 직접입력(분)이 있으면 그 값, 없으면 예상시간 (불가면 null)
+    // 합계에 쓰는 행 시간(초): 시간 직접입력이 있으면 그 값, 없으면 예상시간 (불가면 null)
     function rowSeconds(profile, row, conf, baseMinutes) {
-        if (conf.manualMin) return conf.manualMin * 60;
+        if (conf.manualSec) return conf.manualSec;
         return rowEstimate(profile, row, conf, baseMinutes).seconds;
     }
 
@@ -64,7 +64,7 @@
 
     // 묶음의 합계 몫 → { total, remain, impossible, sum(보스 합), groupSeconds(묶음시간, 없으면 0), cleared, allDone }
     function groupTime(profile, item, baseMinutes) {
-        const groupSeconds = (item.group.manualMin || 0) * 60;
+        const groupSeconds = item.group.manualSec || 0;
         const t = item.rows.reduce((acc, row) => {
             const r = rowTime(profile, row, baseMinutes);
             return {

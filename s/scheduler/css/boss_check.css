@@ -646,7 +646,7 @@
 }
 
 .add-input.is-min {
-    width: calc(3ch + 14px);
+    width: calc(5ch + 14px);
     margin-right: 2px;
 }
 

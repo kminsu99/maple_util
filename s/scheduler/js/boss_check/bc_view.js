@@ -1,8 +1,8 @@
 /* ── 보스 체크: 화면 HTML (데이터 → HTML 문자열, 계산 · 저장 · 이벤트 없음) ──
  * 화면: 메뉴 · 전체 요약 · 프로파일 · 붙여넣기 · 백업 · 설정
- * 보스 스케줄 표: 행을 끌어서 순서 변경 (월간 제외, boss_check.js) / 묶기 | (끌기 아이콘) | (클리어) | 난이도 | 보스 | 내 배율 + 인원 × 배율 = 예상시간 | 직접입력(분) | 도핑메모(뿌리기 | 유챔 | 콜렉터 | 세이람)
+ * 보스 스케줄 표: 행을 끌어서 순서 변경 (월간 제외, boss_check.js) / 묶기 | (끌기 아이콘) | (클리어) | 난이도 | 보스 | 내 배율 + 인원 × 배율 = 예상시간 | 직접입력(분 또는 분:초) | 도핑메모(뿌리기 | 유챔 | 콜렉터 | 세이람)
  *  - 표시 항목(보스 한 줄 또는 묶음)마다 tbody 하나: 끌기 단위, 묶음은 머리 줄 + 보스 줄
- * 의존: util.js, difficulty.js, boss_check/bc_data.js, bc_boss_key.js, bc_group.js, bc_estimate.js
+ * 의존: util.js, difficulty.js, boss_check/bc_data.js, bc_boss_key.js, bc_store.js, bc_group.js, bc_estimate.js
  *
  * ctx = { state, view, live, picks, picking }
  *  - live: BcLive.create 결과, picks(프로파일 이름) → 묶기 선택한 행 키 Set
@@ -81,6 +81,10 @@
     const digitInput = (cls, act, digits, value, label) =>
         `<input class="${cls}" type="text" inputmode="numeric" maxlength="${digits}" data-act="${act}" value="${value || ''}" aria-label="${label}">`;
 
+    // 시간 직접입력 칸: 'xx' = 분, 'xx:xx' = 분:초 (seconds = 저장된 초)
+    const timeInput = (act, seconds, label) =>
+        digitInput('add-input is-min', act, LIMITS.MANUAL_TIME_CHARS, BcStore.formatManualTime(seconds), label);
+
     function buffCellsHtml(conf) {
         return join(BUFFS, (f) => (f.kind === 'champ'
             // 유챔: 숫자 직접입력 칸 (0이면 빈칸)
@@ -149,9 +153,9 @@
                     </span>
                 </td>
                 <td class="col-op" aria-hidden="true">=</td>
-                <td class="col-time${conf.manualMin ? ' is-ignored' : ''}"${conf.manualMin ? ' title="직접입력 시간을 합계에 사용"' : ''}>${time}<span class="time-sub">적용 ${est.adj == null ? '-' : E.fmtRate(est.adj) + '%'}</span></td>
+                <td class="col-time${conf.manualSec ? ' is-ignored' : ''}"${conf.manualSec ? ' title="직접입력 시간을 합계에 사용"' : ''}>${time}<span class="time-sub">적용 ${est.adj == null ? '-' : E.fmtRate(est.adj) + '%'}</span></td>
                 <td class="col-manual">
-                    ${digitInput('add-input is-min', 'manual-min', LIMITS.MANUAL_MIN_DIGITS, conf.manualMin, '시간 직접입력 (분)')}<span class="unit">분</span>
+                    ${timeInput('manual-min', conf.manualSec, '시간 직접입력 (분 또는 분:초)')}<span class="unit">분</span>
                 </td>
                 ${buffCellsHtml(conf)}
             </tr>`;
@@ -202,7 +206,7 @@
                     <span class="time-main">${E.formatTime(t.total)}</span><span class="time-sub">보스 합 ${E.formatTime(t.sum)}</span>
                 </td>
                 <td class="col-manual">
-                    ${digitInput('add-input is-min', 'group-min', LIMITS.MANUAL_MIN_DIGITS, item.group.manualMin, '묶음시간 (분)')}<span class="unit">분</span>
+                    ${timeInput('group-min', item.group.manualSec, '묶음시간 (분 또는 분:초)')}<span class="unit">분</span>
                 </td>
                 <td colspan="${BUFFS.length}"></td>
             </tr>`;
@@ -319,7 +323,7 @@
                                 <th colspan="${BUFFS.length}" class="dop-head">도핑메모</th>
                             </tr>
                             <tr>
-                                <th class="col-pick" title="묶을 보스 선택">묶기</th><th class="col-drag"></th><th class="col-clear">클리어</th><th>난이도</th><th class="col-boss">보스</th><th class="col-my">내 배율</th><th class="col-op"></th><th class="col-add">인원 × 배율</th><th class="col-op"></th><th>예상시간</th><th class="col-manual" title="입력하면 총 예상시간 · 남은 시간에 예상시간 대신 사용">직접입력</th>
+                                <th class="col-pick" title="묶을 보스 선택">묶기</th><th class="col-drag"></th><th class="col-clear">클리어</th><th>난이도</th><th class="col-boss">보스</th><th class="col-my">내 배율</th><th class="col-op"></th><th class="col-add">인원 × 배율</th><th class="col-op"></th><th>예상시간</th><th class="col-manual" title="입력하면 총 예상시간 · 남은 시간에 예상시간 대신 사용 (12 = 12분, 12:30 = 12분 30초)">직접입력</th>
                                 ${buffHeadHtml()}
                             </tr>
                         </thead>
