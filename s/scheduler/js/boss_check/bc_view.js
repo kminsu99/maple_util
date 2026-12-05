@@ -1,6 +1,6 @@
 /* ── 보스 체크: 화면 HTML (데이터 → HTML 문자열, 계산 · 저장 · 이벤트 없음) ──
  * 화면: 메뉴 · 전체 요약 · 프로파일 · 붙여넣기 · 백업 · 설정
- * 보스 스케줄 표: 행을 끌어서 순서 변경 (월간 제외, boss_check.js) / 묶기 | (끌기 아이콘) | (클리어) | 난이도 | 보스 | 내 배율 + 인원 × 배율 = 예상시간 | 직접입력(분 또는 분:초) | 도핑메모(뿌리기 | 유챔 | 콜렉터 | 세이람)
+ * 보스 스케줄 표: 행을 끌어서 순서 변경 (월간 제외, boss_check.js) / 묶기 | (끌기 아이콘) | (클리어) | 난이도 | 보스 | 내 배율 + 인원 × 배율 = 예상시간 | 직접입력(분 또는 분:초) | 도핑메모(뿌리기 | 콜렉터 | 세이람 | 유챔)
  *  - 표시 항목(보스 한 줄 또는 묶음)마다 tbody 하나: 끌기 단위, 묶음은 머리 줄 + 보스 줄
  * 의존: util.js, difficulty.js, boss_check/bc_data.js, bc_boss_key.js, bc_store.js, bc_group.js, bc_estimate.js
  *
@@ -94,6 +94,17 @@
                 ${conf.buff[f.id] ? 'checked' : ''} aria-label="${esc(f.label)}"></td>`));
     }
 
+    // 묶음 머리 줄 도핑메모: 묶음 보스 중 도핑을 체크한 보스 수 (유챔은 1 이상이면 1회)
+    function groupBuffCellsHtml(p, item) {
+        return join(BUFFS, (f) => {
+            const count = item.rows.filter((row) => {
+                const v = E.rowConfOf(p, row).buff[f.id];
+                return f.kind === 'champ' ? v >= 1 : !!v;
+            }).length;
+            return `<td class="col-buff buff-count" title="${esc(f.label)} 체크한 묶음 보스 수">${count}</td>`;
+        });
+    }
+
     function buffHeadHtml() {
         return join(BUFFS, (f) => `
             <th class="col-buff">
@@ -180,7 +191,7 @@
             </span>`;
     }
 
-    // 묶음 머리 줄: (끌기) | 클리어(모두 클리어면 체크) | 접기 · 이름 · n/m | [편집](내 배율 칸, 편집 중엔 색 고르기가 인원 × 배율 칸까지) | 묶음 예상시간(보스 합) | 묶음시간(분) | …
+    // 묶음 머리 줄: (끌기) | 클리어(모두 클리어면 체크) | 접기 · 이름 · n/m | [편집](내 배율 칸, 편집 중엔 색 고르기가 인원 × 배율 칸까지) | 묶음 예상시간(보스 합) | 묶음시간(분) | 도핑별 체크한 보스 수
     function groupHeadHtml(p, item, baseMinutes, editing) {
         const t = E.groupTime(p, item, baseMinutes);
         const n = item.rows.length;
@@ -208,7 +219,7 @@
                 <td class="col-manual">
                     ${timeInput('group-min', item.group.manualSec, '묶음시간 (분 또는 분:초)')}<span class="unit">분</span>
                 </td>
-                <td colspan="${BUFFS.length}"></td>
+                ${groupBuffCellsHtml(p, item)}
             </tr>`;
     }
 

@@ -122,9 +122,9 @@
     const BUFF_DIR = new URL('../../img/buff/', document.currentScript.src).href;
     const BUFFS = [
         { id: 'spread', kind: 'check', label: '뿌리기', img: '붕뿌_우뿌.png' },
-        { id: 'champ', kind: 'champ', label: '유챔', img: '유챔.png' },
         { id: 'collector', kind: 'check', label: '콜렉터', img: '콜렉터.png' },
         { id: 'seiram', kind: 'check', label: '세이람', img: '세이람.png' },
+        { id: 'champ', kind: 'champ', label: '유챔', img: '유챔.png' },
     ];
 
     // API 보스 이름·난이도 → 보스컷 CSV 보스 이름·난이도 매핑표 (data/meso.csv 보스 목록 기준)

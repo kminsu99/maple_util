@@ -727,6 +727,12 @@
     object-fit: contain;
 }
 
+/* 묶음 머리 줄: 도핑별 체크한 보스 수 */
+.buff-count {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
 .buff-check {
     width: 17px;
     height: 17px;
