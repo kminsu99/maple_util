@@ -1,0 +1,31 @@
+! ==================== 인벤 ====================
+
+! [인벤 - 메이플] 커뮤니티 핫이슈 영역 숨김
+maple.inven.co.kr##.inven-community-hot-issue-content
+
+! [인벤 - 메이플] 로고 이미지가 있는 최상단 헤더(인벤 공통 상단 바) 숨김
+maple.inven.co.kr##header:has(> h1.has-logo-image)
+
+! [인벤 - 메이플] 인벤 포커스(추천 기사·배너) 영역 숨김
+maple.inven.co.kr###invenFocus
+
+! [인벤 - 메이플 사이드바] 달력(일정) 위젯 숨김
+maple.inven.co.kr###right-calendar
+
+! [인벤 - 메이플 사이드바] 인벤 게임 소개 위젯 숨김
+maple.inven.co.kr###right-invenGames
+
+! [인벤 - 메이플 사이드바] 아이마트(아이템 거래) 혜택 위젯 숨김
+maple.inven.co.kr###right-imart-benefits
+
+! [인벤 - 메이플 사이드바] 치지직·SOOP 방송 위젯 숨김
+maple.inven.co.kr###right-chzzk-soop
+
+! [인벤 - 메이플 사이드바] 핫딜 목록 위젯 숨김
+maple.inven.co.kr###right-hotdeal-list
+
+! [인벤 - www 게시판] 로고 이미지가 있는 최상단 헤더 숨김 (/board/ 경로만)
+www.inven.co.kr/board/##header:has(> h1.has-logo-image)
+
+! [인벤 - 전체] 이미 읽은 글의 제목·내용·제목줄 링크를 보라색(#9b59b6)으로 표시 (CSS 주입)
+inven.co.kr#$#a:visited .tit, a:visited .txt, a:visited .subject { color: #9b59b6 !important; }
