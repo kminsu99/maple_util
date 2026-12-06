@@ -2,7 +2,7 @@
  * 화면: 메뉴 · 전체 요약 · 프로파일 · 붙여넣기 · 백업 · 설정
  * 보스 스케줄 표: 행을 끌어서 순서 변경 (월간 제외, boss_check.js) / 묶기 | (끌기 아이콘) | (클리어) | 난이도 | 보스 | 내 배율 + 인원 × 배율 = 예상시간 | 직접입력(분 또는 분:초) | 도핑메모(뿌리기 | 콜렉터 | 세이람 | 유챔)
  *  - 표시 항목(보스 한 줄 또는 묶음)마다 tbody 하나: 끌기 단위, 묶음은 머리 줄 + 보스 줄
- * 의존: util.js, difficulty.js, boss_check/bc_data.js, bc_boss_key.js, bc_store.js, bc_group.js, bc_estimate.js
+ * 의존: util.js, difficulty.js, api_sync.js, boss_check/bc_data.js, bc_boss_key.js, bc_store.js, bc_group.js, bc_estimate.js
  *
  * ctx = { state, view, live, picks, picking }
  *  - live: BcLive.create 결과, picks(프로파일 이름) → 묶기 선택한 행 키 Set
@@ -19,7 +19,7 @@
     const badge = (difficulty) => Difficulty.badge(difficulty);
     const join = (list, fn) => list.map(fn).join('');
 
-    /* ── 메뉴: [전체 요약] [프로파일 탭들] ······ [붙여넣기] [백업] [설정] [갱신] ── */
+    /* ── 메뉴: [전체 요약] [프로파일 탭들] ······ [붙여넣기] [백업] [설정] [갱신(아래 마지막 갱신 시각)] ── */
 
     function menuHtml(ctx) {
         const { state, view, live } = ctx;
@@ -35,7 +35,11 @@
             + viewBtn('backup', '백업')
             + viewBtn('settings', '설정')
             // [갱신]: 모든 프로파일 보스 스케줄 다시 조회 (조회 중에는 비활성)
-            + btn(false, `data-act="refresh"${live.isLoading() ? ' disabled' : ''}`, live.isLoading() ? '갱신 중…' : '갱신');
+            //  아래에 마지막 갱신 시각 (스케줄러 · 보스 스케줄 공용, ApiSync.lastAt)
+            + '<div class="refresh-box">'
+            + btn(false, `data-act="refresh"${live.isLoading() ? ' disabled' : ''}`, live.isLoading() ? '갱신 중…' : '갱신')
+            + `<small class="refresh-at">${ApiSync.lastAt() ? Util.fmtDateTime(ApiSync.lastAt()) : '갱신 기록 없음'}</small>`
+            + '</div>';
     }
 
     /* ── 프로파일 머리 (캐릭 정보 + 이름 변경 · 삭제) ── */
