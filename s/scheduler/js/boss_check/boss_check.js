@@ -124,11 +124,32 @@
         onEnd: (e) => { if (e.oldIndex !== e.newIndex) saveOrder(table); },
     }, extra);
 
+    // 상단 메뉴 프로파일 탭(캐릭 이름) 순서: 놓으면 state.profiles 키 순서를 바꿔 저장 (전체 요약 순서도 같이)
+    function saveProfileOrder(tabs) {
+        const names = [...tabs.querySelectorAll('[data-act="tab"]')].map((b) => b.dataset.name);
+        state.profiles = Object.fromEntries(names.filter((n) => state.profiles[n]).map((n) => [n, state.profiles[n]]));
+        commit();
+    }
+
     // 표: 항목(tbody: 보스 한 줄 또는 묶음 전체)을 끌기, 월간은 고정 (is-sortable 없음)
     // 묶음 안: 보스 줄만 묶음 안에서 끌기 (묶음 머리 줄을 끌면 묶음 전체)
     // 입력칸 · 버튼 · 내 배율 목록에서는 끌기 시작 안 함
     function mountSortables() {
         if (typeof Sortable === 'undefined') return;
+        // 프로파일 탭: 버튼은 브라우저 기본 끌기가 안 되는 경우가 있어 forceFallback, 끌고 놓으면 클릭(탭 전환)은 무시됨
+        //  터치는 길게 눌러야 끌기 (짧게 누르면 탭 전환)
+        const tabs = $menu.querySelector('.bc-tabs');
+        if (tabs) {
+            sortables.push(Sortable.create(tabs, {
+                draggable: '[data-act="tab"]',
+                forceFallback: true,
+                delay: 200,
+                delayOnTouchOnly: true,
+                animation: 150,
+                ghostClass: 'is-drag-ghost',
+                onEnd: (e) => { if (e.oldIndex !== e.newIndex) saveProfileOrder(tabs); },
+            }));
+        }
         $view.querySelectorAll('.boss-table').forEach((table) => {
             sortables.push(Sortable.create(table, sortOpts(table, {
                 draggable: 'tbody.is-sortable',

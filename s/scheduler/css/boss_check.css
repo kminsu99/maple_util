@@ -23,6 +23,11 @@
     gap: 6px;
 }
 
+/* 프로파일 탭: 끌어서 순서 변경 (boss_check.js mountSortables) */
+.bc-tabs .is-drag-ghost {
+    opacity: 0.4;
+}
+
 /* 지금 보고 있는 화면 버튼 */
 .top-btn.is-active {
     background: var(--accent);
