@@ -1,8 +1,10 @@
 /* ── 스케줄 보드 ──
  * 등록된 캐릭터(ocid)의 스케줄러 정보만 API로 불러와 표시
  * 화면 순서: 툴바(조회 기준일·등록 항목 필터) → 요약 → 주간 컨텐츠 → 보스 → 일일 컨텐츠
- * 불러오는 시점: 페이지 상단 [갱신] 버튼을 눌렀을 때만
- *   - 응답은 localStorage(board_api_cache)에 저장, 페이지 진입·캐릭터 변경 때는 저장된 응답으로 표시
+ * 불러오는 시점: 페이지 상단 [갱신] 버튼, 또는 페이지 진입 때 마지막 갱신으로부터 5분이 지났으면 자동 (api_sync.js)
+ *   - 갱신하면 보스 스케줄(boss/) 프로파일 응답도 같이 갱신 (ApiSync.syncBoss), 끝나면 갱신 시각 기록 (ApiSync.stamp)
+ *   - 자동 갱신은 알림 창 없이 (실패 수는 [갱신] 아래 시각 옆에 표시)
+ *   - 응답은 localStorage(board_api_cache)에 저장, 캐릭터 변경 때는 저장된 응답으로 표시
  *   - 갱신에 실패한 캐릭터는 저장된 응답이 있으면 그대로 표시
  *   - 마지막 호출 시각은 [갱신] 버튼 아래(options.refreshAt)에 표시
  *
@@ -12,7 +14,7 @@
  *   onClick(e) / onChange(e) → 처리했으면 true (다시 그림)
  *   editing, reset { message, keys }: 편집이 있는 섹션만
  *
- * 의존: util.js, store.js, reset.js, characters.js, scheduler_state.js,
+ * 의존: util.js, store.js, reset.js, characters.js, scheduler_state.js, api_sync.js,
  *       board_rules.js, board_ui.js, board_weekly.js, board_boss.js, board_daily.js
  */
 (function () {
@@ -77,17 +79,18 @@
         const sections = {};
         SECTIONS.forEach((s) => { sections[s.key] = s.module().create(ctx); });
 
-        // ── 불러오기: [갱신]을 눌렀을 때만 (등록 캐릭터만, 순차 호출) ──
-        async function loadAll() {
-            const ids = Characters.registeredIds();
-            if (!ids.length) {
-                alert('먼저 [캐릭터 등록/해제]로 캐릭터를 등록하세요.');
-                return;
-            }
+        // ── 불러오기: [갱신] 또는 페이지 진입 자동 (등록 캐릭터만, 순차 호출) → 보스 스케줄도 같이 ──
+        //  auto = 페이지 진입 자동 갱신 (알림 창 없음)
+        async function loadAll(auto) {
+            if (loading) return;
             if (!ApiKey.has()) {
-                alert('먼저 오른쪽 위 [API 키 등록]에서 API 키를 저장하세요.');
+                if (!auto) alert('먼저 오른쪽 위 [API 키 등록]에서 API 키를 저장하세요.');
                 return;
             }
+            const ids = Characters.registeredIds();
+            // 등록 캐릭터가 없어도 보스 스케줄은 갱신
+            if (!ids.length && !auto) alert('먼저 [캐릭터 등록/해제]로 캐릭터를 등록하세요.');
+            const got = new Map(); // 이번에 불러온 응답 (보스 스케줄 갱신에 다시 씀)
             const seq = ++loadSeq;
             loading = true;
             renderRefresh();
@@ -99,6 +102,7 @@
                 try {
                     const data = await SchedulerState.fetch(id);
                     if (seq !== loadSeq) return;
+                    got.set(id, data);
                     cache.data[id] = data;
                     states.set(id, { status: 'ok', data });
                 } catch (e) {
@@ -114,9 +118,13 @@
             cache.at = Date.now();
             cache.fails = fails;
             Store.save(CACHE_KEY, cache);
+            try {
+                await ApiSync.syncBoss(got);
+            } catch (e) { }
+            ApiSync.stamp();
             loading = false;
             renderRefresh();
-            if (fails) alert(`${fails}명 캐릭터를 불러오지 못했습니다. 저장된 응답이 있으면 그것을 표시합니다.`);
+            if (fails && !auto) alert(`${fails}명 캐릭터를 불러오지 못했습니다. 저장된 응답이 있으면 그것을 표시합니다.`);
         }
 
         // 등록 캐릭터 목록 (레벨 높은 순)
@@ -218,8 +226,8 @@
             if (eachSection((sec) => sec.onChange && sec.onChange(e))) render();
         });
 
-        // API 호출은 [갱신]에서만. 캐릭터 변경은 저장된 응답으로 다시 그림
-        if (opts.refreshBtn) opts.refreshBtn.addEventListener('click', loadAll);
+        // API 호출은 [갱신] · 페이지 진입 자동 갱신에서만. 캐릭터 변경은 저장된 응답으로 다시 그림
+        if (opts.refreshBtn) opts.refreshBtn.addEventListener('click', () => loadAll(false));
         Characters.onChange(render);
 
         // 초기화 남은 시간 갱신 (1분마다, 화면만 다시 그림. 입력·드래그 중에는 건너뜀)
@@ -230,6 +238,8 @@
 
         renderRefresh();
         render();
+        // 페이지 진입: 마지막 갱신으로부터 5분이 지났으면 자동 갱신 (5분 안이면 저장된 응답만)
+        if (ApiSync.shouldAuto()) loadAll(true);
     }
 
     window.ScheduleBoard = { mount };

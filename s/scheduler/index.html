@@ -43,7 +43,7 @@
             <button type="button" class="top-btn is-primary" id="btnCharacters" aria-controls="characterPicker">
                 캐릭터 등록/해제
             </button>
-            <!-- [갱신]: 이 버튼을 눌렀을 때만 스케줄러 API 호출, 아래에 마지막 호출 시각 -->
+            <!-- [갱신]: 스케줄러 · 보스 스케줄 API 같이 호출 (페이지 진입 때 마지막 갱신 5분 지났으면 자동), 아래에 마지막 호출 시각 -->
             <div class="refresh-box">
                 <button type="button" class="top-btn" id="btnRefresh">갱신</button>
                 <small class="refresh-at" id="refreshAt"></small>
@@ -67,6 +67,7 @@
     <script src="js/nexon_api.js"></script>
     <script src="js/characters.js"></script>
     <script src="js/scheduler_state.js"></script>
+    <script src="js/api_sync.js"></script>
     <script src="js/difficulty.js"></script>
     <script src="js/api_key_box.js"></script>
     <script src="js/page_header.js"></script>

@@ -2,9 +2,10 @@
  * API 키 · 호출은 스케줄러(scheduler/index.html)와 공용 (js/api_key.js, js/nexon_api.js, js/scheduler_state.js)
  *  - 캐릭 찾기: 계정 캐릭터 목록에서 프로파일 이름(또는 처음 불러온 이름)과 같은 캐릭 → ocid 저장
  *  - 인게임 스케줄러에 등록된 월간 · 주간 보스 = 보스 스케줄, complete_flag = 클리어
- *  - API 호출은 [갱신] 버튼을 눌렀을 때만 (페이지를 열 때는 저장된 응답만 표시: showCache)
+ *  - API 호출은 [갱신] 버튼, 또는 페이지 진입 때 마지막 갱신으로부터 5분이 지났으면 자동 (api_sync.js, 5분 안이면 저장된 응답만: showCache)
+ *  - 갱신하면 스케줄러 등록 캐릭터 응답도 같이 갱신 (ApiSync.syncBoard), 끝나면 갱신 시각 기록 (ApiSync.stamp)
  *  - 응답은 BcStore API 캐시에 저장, 키가 없거나 호출이 실패하면 저장된 응답으로 표시
- * 의존: api_key.js, nexon_api.js, scheduler_state.js, boss_check/bc_data.js, bc_boss_key.js, bc_store.js
+ * 의존: api_key.js, nexon_api.js, scheduler_state.js, api_sync.js, boss_check/bc_data.js, bc_boss_key.js, bc_store.js
  *
  * const live = BcLive.create({ profiles: () => state.profiles, onUpdate: render, onDone: saveState });
  */
@@ -14,15 +15,8 @@
     const { CYCLES } = BcData;
     const K = BcBossKey;
 
-    // 보스 스케줄에 쓰는 필드만 저장
-    const slimBoss = (b) => ({
-        content_name: b.content_name,
-        difficulty: b.difficulty,
-        cycle: b.cycle,
-        registration_flag: b.registration_flag,
-        complete_flag: b.complete_flag,
-        list_order_no: b.list_order_no,
-    });
+    // 보스 스케줄에 쓰는 필드만 저장 (스케줄러 페이지 갱신과 공용)
+    const { slimBoss } = ApiSync;
 
     function create(opts) {
         // { [프로파일 이름]: { status: loading | ok | error | nokey, msg, bosses, at, stale? } }
@@ -42,7 +36,8 @@
 
         const fail = (status, msg) => ({ status, msg, bosses: [] });
 
-        async function loadProfile(p, getChars) {
+        // got: 이번 갱신에서 불러온 응답 (ocid → 응답, 스케줄러 갱신에 다시 씀)
+        async function loadProfile(p, getChars, got) {
             live[p.name] = { status: 'loading', bosses: [] };
             try {
                 if (!p.ocid) {
@@ -54,6 +49,7 @@
                     p.ocid = c.ocid;
                 }
                 const data = await SchedulerState.fetch(p.ocid);
+                got.set(p.ocid, data);
                 if (Number(data.character_level)) p.level = Number(data.character_level);
                 const bosses = (data.boss_contents || []).map(slimBoss);
                 const at = Date.now();
@@ -77,10 +73,11 @@
             });
         }
 
-        // 모든 프로파일 조회 (순서대로, 끝날 때마다 onUpdate), 끝나면 onDone (ocid · 레벨 저장)
+        // 모든 프로파일 조회 (순서대로, 끝날 때마다 onUpdate) → 스케줄러 등록 캐릭터도 갱신, 끝나면 onDone (ocid · 레벨 저장)
+        //  프로파일이 없어도 스케줄러 쪽은 갱신
         async function loadAll() {
             const profiles = Object.values(opts.profiles());
-            if (loading || !profiles.length) return;
+            if (loading) return;
             if (!ApiKey.has()) {
                 profiles.forEach((p) => useCache(p, fail('nokey', 'API 키 없음')));
                 opts.onUpdate();
@@ -91,11 +88,16 @@
             opts.onUpdate();
             let chars = null;
             const getChars = async () => (chars = chars || await NexonApi.characterList());
+            const got = new Map();
             try {
                 for (const p of profiles) {
-                    await loadProfile(p, getChars);
+                    await loadProfile(p, getChars, got);
                     opts.onUpdate();
                 }
+                try {
+                    await ApiSync.syncBoard(got);
+                } catch (e) { }
+                ApiSync.stamp();
             } finally {
                 loading = false;
                 opts.onDone();
