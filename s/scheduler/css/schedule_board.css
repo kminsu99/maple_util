@@ -448,8 +448,8 @@
     font-size: 0.78rem;
 }
 
-/* 일일 컨텐츠 편집 중: 월드 공유 칩에 몬스터파크 목표 입력칸이 붙어 좁음 → 편집 중에만 칩 가로 폭 확대 */
-.sb-cat.is-editing .world-shared .sb-items {
+/* 일일 컨텐츠 편집 중(서버 박스 단위): 월드 공유 칩에 몬스터파크 목표 입력칸이 붙어 좁음 → 편집 중인 서버만 칩 가로 폭 확대 */
+.world-box.is-editing .world-shared .sb-items {
     grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
 }
 
@@ -1109,9 +1109,11 @@
 /* 일일 컨텐츠 편집: 몬스터파크 목표 횟수 입력 */
 .mp-target {
     display: inline-flex;
+    flex-shrink: 0;         /* '목표' + 입력칸은 줄지 않고 항상 한 줄 */
     align-items: center;
     gap: 4px;
     margin-left: auto;
+    white-space: nowrap;
     font-size: 0.72rem;
     color: var(--muted);
 }
