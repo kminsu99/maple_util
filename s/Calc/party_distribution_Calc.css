@@ -729,3 +729,37 @@
 .confirm-btn.is-danger:hover {
     background: color-mix(in srgb, var(--red) 14%, var(--surface2));
 }
+
+/* 다중 분배: 파티원 이름 (제목을 누르면 변경) */
+.person-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: inherit;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    cursor: pointer;
+}
+
+.person-edit {
+    font-size: 0.85em;
+    opacity: 0.45;
+}
+
+.person-title:hover .person-edit,
+.person-title:focus-visible .person-edit {
+    opacity: 1;
+}
+
+.person-name-input {
+    width: 130px;
+    padding: 3px 10px;
+    background: var(--surface2);
+    border: 1px solid var(--blue);
+    border-radius: 20px;
+    color: var(--text-bright);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    outline: none;
+}

@@ -7,11 +7,13 @@
  * 탭: 주소 #multi 이면 다중 분배 (새로고침 · 링크 공유해도 유지)
  * 분류: 인원(2인 · 3인)이 위, 프로필이 그 아래 → 2인 프로필과 3인 프로필은 따로
  * 프로필: [프로필 1 ⊗] [프로필 2 ⊗] … [+] / 지금 프로필 이름을 누르면 이름 변경 (Enter · 바깥 클릭 = 확정, Esc = 취소)
+ * 파티원 이름: 블럭 제목(파티원 A ✎)을 누르면 이름 변경 (Enter · 바깥 클릭 = 확정, Esc = 취소, 비우면 기본 A · B · C)
+ *         프로필마다 따로 저장 · 정산 결과(A → B)와 아이템 메모에도 그 이름으로 표시
  *         ⊗ = 삭제 (확인 창에서 [삭제] · [취소], 마지막 하나를 지우면 빈 프로필 1이 새로 생김)
  * 저장: localStorage 'maple_util_party_multi' =
  *       { count: 2|3, groups: { 2: 인원별, 3: 인원별 } }
  *       인원별 = { active: 프로필 id, profiles: [{ id, name, people: 파티원[] }] }
- *       파티원 = { mvp, other, items: [{ name, price(억, 입력 그대로) }] }
+ *       파티원 = { name(비면 기본 A · B · C), mvp, other, items: [{ name, price(억, 입력 그대로) }] }
  *       입력할 때마다 저장 → 새로고침해도 그대로
  *       예전 형식은 옮김: { count, people } → 그 인원의 프로필 1 / { active, profiles: [{ …, sets }] } → 입력이 있는 인원마다 같은 이름 프로필
  */
@@ -21,6 +23,7 @@
     const UK = 100000000;
     const NAMES = ['A', 'B', 'C'];
     const MAX_ITEMS = 10;
+    const MAX_NAME = 12;
     const KEY = 'maple_util_party_multi';
 
     function loadSaved() {
@@ -190,15 +193,23 @@
             </div>`;
     }
 
-    // saved: 저장된 { mvp, other, items } (없으면 기본값)
+    function cleanPersonName(name) {
+        return typeof name === 'string' ? name.trim().slice(0, MAX_NAME) : '';
+    }
+
+    // 블럭 제목: 이름 (없으면 파티원 A) + ✎, 누르면 이름 변경
+    function personTitleHtml(i, name) {
+        return `<button type="button" class="block-title person-title" data-act="person-rename" title="눌러서 이름 변경">${esc(name || `파티원 ${NAMES[i]}`)}<span class="person-edit" aria-hidden="true">✎</span></button>`;
+    }
+
+    // saved: 저장된 { name, mvp, other, items } (없으면 기본값)
     function personHtml(i, saved) {
         const sp = saved || {};
+        const name = cleanPersonName(sp.name);
         const items = Array.isArray(sp.items) && sp.items.length ? sp.items.slice(0, MAX_ITEMS) : [null];
         return `
-            <div class="block member multi-person" data-p="${i}">
-                <div class="block-header">
-                    <span class="block-title">파티원 ${NAMES[i]}</span>
-                </div>
+            <div class="block member multi-person" data-p="${i}" data-name="${esc(name)}">
+                <div class="block-header">${personTitleHtml(i, name)}</div>
                 <div class="block-checks">
                     <label class="chk-wrap"><input type="checkbox" class="p-mvp" ${sp.mvp === false ? '' : 'checked'}><span>MVP</span></label>
                     <label class="chk-wrap"><input type="checkbox" class="p-other" ${sp.other ? 'checked' : ''}><span>타서버</span></label>
@@ -238,6 +249,7 @@
         // 지금 화면(프로필 · 인원)의 입력을 state에 넣고 저장
         function save() {
             current().people = blocks().map((b) => ({
+                name: b.dataset.name || '',
                 mvp: b.querySelector('.p-mvp').checked,
                 other: b.querySelector('.p-other').checked,
                 items: [...b.querySelectorAll('.item-row')].map((r) => ({
@@ -280,7 +292,8 @@
         }
 
         function readPeople() {
-            return blocks().map((b) => ({
+            return blocks().map((b, i) => ({
+                label: b.dataset.name || NAMES[i],
                 mvp: b.querySelector('.p-mvp').checked,
                 other: b.querySelector('.p-other').checked,
                 items: [...b.querySelectorAll('.item-row')].map((r) => ({
@@ -314,14 +327,14 @@
             const rows = list.length
                 ? list.map((t) => `
                     <li class="transfer-row">
-                        <span class="tr-who">${NAMES[t.from]} → ${NAMES[t.to]}</span>
+                        <span class="tr-who">${esc(people[t.from].label)} → ${esc(people[t.to].label)}</span>
                         <span class="tr-amount">${money(t.amount, true)}</span>
-                        <span class="tr-recv">${NAMES[t.to]} 실수령 ${t.received}</span>
+                        <span class="tr-recv">${esc(people[t.to].label)} 실수령 ${t.received}</span>
                     </li>`).join('')
                 : '<li class="transfer-row is-none">주고받을 금액 없음 (이미 같음)</li>';
 
             const itemsNote = people.map((p, i) => p.items.length
-                ? `${NAMES[i]}: ${p.items.map((it) => `${esc(it.name || '이름 없음')} ${fmtUk(it.price)}`).join(', ')}`
+                ? `${esc(p.label)}: ${p.items.map((it) => `${esc(it.name || '이름 없음')} ${fmtUk(it.price)}`).join(', ')}`
                 : '').filter(Boolean).join('<br>');
 
             resultEl.innerHTML = `
@@ -398,8 +411,28 @@
             renderProfiles();
         }
 
-        peopleEl.addEventListener('input', render);
-        peopleEl.addEventListener('change', render);
+        // 파티원 이름 변경 끝: commit = 확정 (비우면 기본 이름), refocus = 키보드로 끝냈을 때 제목에 다시 포커스
+        function finishPersonRename(input, commit, refocus) {
+            const person = input.closest('.multi-person');
+            if (!person || input.dataset.done) return;
+            input.dataset.done = '1';
+            if (commit) person.dataset.name = cleanPersonName(input.value);
+            person.querySelector('.block-header').innerHTML = personTitleHtml(Number(person.dataset.p), person.dataset.name);
+            if (refocus) person.querySelector('.person-title').focus();
+            render();
+        }
+
+        const isNameInput = (el) => el.classList.contains('person-name-input');
+        peopleEl.addEventListener('input', (e) => { if (!isNameInput(e.target)) render(); });
+        peopleEl.addEventListener('change', (e) => { if (!isNameInput(e.target)) render(); });
+        peopleEl.addEventListener('keydown', (e) => {
+            if (!isNameInput(e.target)) return;
+            if (e.key === 'Enter') finishPersonRename(e.target, true, true);
+            else if (e.key === 'Escape') finishPersonRename(e.target, false, true);
+        });
+        peopleEl.addEventListener('focusout', (e) => {
+            if (isNameInput(e.target)) finishPersonRename(e.target, true, false);
+        });
         profilesEl.addEventListener('keydown', (e) => {
             if (!e.target.classList.contains('profile-name-input')) return;
             if (e.key === 'Enter') finishRename(true);
@@ -440,6 +473,15 @@
                 return;
             }
             const person = btn.closest('.multi-person');
+            if (btn.dataset.act === 'person-rename' && person) {
+                const i = Number(person.dataset.p);
+                const head = person.querySelector('.block-header');
+                head.innerHTML = `<input class="person-name-input" type="text" maxlength="${MAX_NAME}" value="${esc(person.dataset.name || '')}" placeholder="${NAMES[i]}" aria-label="파티원 ${NAMES[i]} 이름">`;
+                const input = head.querySelector('input');
+                input.focus();
+                input.select();
+                return;
+            }
             if (btn.dataset.act === 'item-add' && person) {
                 const list = person.querySelector('.item-list');
                 if (list.children.length >= MAX_ITEMS) return;
