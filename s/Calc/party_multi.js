@@ -5,6 +5,7 @@
  *  - 최소 수수료: 남는 사람만 주고 모자란 사람만 받음 (받은 걸 다시 넘기지 않음, 이체 최대 2번)
  *  - 목표 금액 T: 남는 사람이 내놓는 합 ≥ 모자란 사람이 T가 되려고 받아야 하는 합 을 만족하는 가장 큰 정수
  * 탭: 주소 #multi 이면 다중 분배 (새로고침 · 링크 공유해도 유지)
+ *     마지막에 고른 탭은 localStorage 'maple_util_party_tab' ('single' | 'multi') → 주소에 #multi 가 없어도 다음에 그 탭으로 열림
  * 분류: 인원(2인 · 3인)이 위, 프로필이 그 아래 → 2인 프로필과 3인 프로필은 따로
  * 프로필: [프로필 1 ⊗] [프로필 2 ⊗] … [+] / 지금 프로필 이름을 누르면 이름 변경 (Enter · 바깥 클릭 = 확정, Esc = 취소)
  * 파티원 이름: 블럭 제목(파티원 A ✎)을 누르면 이름 변경 (Enter · 바깥 클릭 = 확정, Esc = 취소, 비우면 기본 A · B · C)
@@ -25,6 +26,7 @@
     const MAX_ITEMS = 10;
     const MAX_NAME = 12;
     const KEY = 'maple_util_party_multi';
+    const TAB_KEY = 'maple_util_party_tab';
 
     function loadSaved() {
         try {
@@ -511,11 +513,17 @@
                 document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
             });
         }
+        function choose(name) {
+            history.replaceState(null, '', name === 'multi' ? '#multi' : location.pathname + location.search);
+            show(name);
+        }
         tabs.forEach((t) => t.addEventListener('click', () => {
-            history.replaceState(null, '', t.dataset.tab === 'multi' ? '#multi' : location.pathname + location.search);
-            show(t.dataset.tab);
+            try { localStorage.setItem(TAB_KEY, t.dataset.tab); } catch (e) { }
+            choose(t.dataset.tab);
         }));
-        show(location.hash === '#multi' ? 'multi' : 'single');
+        let last = null;
+        try { last = localStorage.getItem(TAB_KEY); } catch (e) { }
+        choose(location.hash === '#multi' || last === 'multi' ? 'multi' : 'single');
     }
 
     mountMulti(document.getElementById('viewMulti'));
