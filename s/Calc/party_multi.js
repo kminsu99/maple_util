@@ -333,9 +333,10 @@
             return [...peopleEl.querySelectorAll('.multi-person')];
         }
 
-        // 지금 화면(프로필 · 인원)의 입력을 state에 넣고 저장
+        // 지금 화면(프로필 · 인원)의 입력을 state에 넣고 저장 → 저장한 입력 그대로(문자열, 빈 줄 포함) 반환
+        //  계산용 값은 readPeople(raw)로 따로 만듦 (저장값은 입력 그대로 유지해야 새로고침 때 입력칸이 같음)
         function save() {
-            current().people = blocks().map((b) => ({
+            const raw = blocks().map((b) => ({
                 name: b.dataset.name || '',
                 mvp: b.querySelector('.p-mvp').checked,
                 other: b.querySelector('.p-other').checked,
@@ -344,7 +345,9 @@
                     price: r.querySelector('.item-price').value,
                 })),
             }));
+            current().people = raw;
             store(state);
+            return raw;
         }
 
         function renderProfiles() {
@@ -378,21 +381,21 @@
             render();
         }
 
-        function readPeople() {
-            return blocks().map((b, i) => ({
-                label: b.dataset.name || NAMES[i],
-                mvp: b.querySelector('.p-mvp').checked,
-                other: b.querySelector('.p-other').checked,
-                items: [...b.querySelectorAll('.item-row')].map((r) => ({
-                    name: r.querySelector('.item-name').value.trim(),
-                    price: Math.round((parseFloat(r.querySelector('.item-price').value) || 0) * UK),
+        // save()가 읽은 입력(raw) → 계산용 (이름 공백 제거, 판매가 메소 정수, 판매가 없는 줄 제외)
+        function readPeople(raw) {
+            return raw.map((p, i) => ({
+                label: p.name || NAMES[i],
+                mvp: p.mvp,
+                other: p.other,
+                items: p.items.map((it) => ({
+                    name: it.name.trim(),
+                    price: Math.round((parseFloat(it.price) || 0) * UK),
                 })).filter((it) => it.price > 0),
             })).map((p) => ({ ...p, prices: p.items.map((it) => it.price) }));
         }
 
         function render() {
-            save();
-            const people = readPeople();
+            const people = readPeople(save());
             const any = people.some((p) => p.prices.length);
             const r = solve(people);
 
@@ -520,8 +523,11 @@
         }
 
         const isNameInput = (el) => el.classList.contains('person-name-input');
-        peopleEl.addEventListener('input', (e) => { if (!isNameInput(e.target)) render(); });
-        peopleEl.addEventListener('change', (e) => { if (!isNameInput(e.target)) render(); });
+        // 다시 그리기는 입력 하나에 한 번: 글자 · 숫자칸은 input, 체크박스는 change (모든 브라우저에서 발생)
+        //  파티원 이름 입력칸은 둘 다 제외 (확정할 때 finishPersonRename에서 다시 그림)
+        const isCheckbox = (el) => el.type === 'checkbox';
+        peopleEl.addEventListener('input', (e) => { if (!isNameInput(e.target) && !isCheckbox(e.target)) render(); });
+        peopleEl.addEventListener('change', (e) => { if (isCheckbox(e.target)) render(); });
         peopleEl.addEventListener('keydown', (e) => {
             if (!isNameInput(e.target)) return;
             if (e.key === 'Enter') finishPersonRename(e.target, true, true);
