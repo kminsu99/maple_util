@@ -853,20 +853,25 @@
     color: var(--muted);
 }
 
-/* 펼치기: arrow-down-to-line, 펼친 상태는 180도 회전 = 접기 */
+/* 펼치기: 기록 박스 맨 아래 가로 전체 얇은 띠 (주변보다 살짝 어둡게), 가운데 arrow-down-to-line
+ * 펼친 상태는 아이콘 180도 회전 = 접기, 아이템 목록은 띠 위에 펼쳐짐 */
 .history-toggle {
-    display: inline-flex;
+    display: flex;
+    justify-content: center;
     align-items: center;
-    margin-left: auto;
-    padding: 2px;
-    background: none;
+    width: calc(100% + 24px);   /* .history-row 좌우 padding 12px 씩 */
+    margin: 8px -12px -10px;    /* 박스 아래 · 좌우 끝까지 붙임 */
+    padding: 3px 0;
+    background: color-mix(in srgb, var(--surface2), black 12%);
     border: 0;
+    border-radius: 0 0 10px 10px;
     color: var(--muted);
     font-size: 0.85rem;
     cursor: pointer;
 }
 
 .history-toggle:hover {
+    background: color-mix(in srgb, var(--surface2), black 20%);
     color: var(--accent);
 }
 

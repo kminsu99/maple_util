@@ -14,7 +14,7 @@
  * 분배 기록: 정산 결과 오른쪽 끝 [저장] → 오른쪽 기록 박스 맨 위에 추가 (최근 HISTORY_MAX개, ⊗ = 기록 하나 삭제)
  *       localStorage 'maple_util_party_multi_history' = [{ at: 저장 시각(ms), names: [파티원 이름(없으면 A · B · C)], sold: 판매 합계(수수료 빼기 전), each: 1인 수령(목표 T),
  *                                                          items: [{ owner: 파티원 이름, name: 아이템명, price: 판매가(메소, 수수료 빼기 전) }] }]
- *       기록마다 펼치기 버튼(arrow-down-to-line) → 아래로 아이템 목록 (파티원 · 아이템명 · 판매가), 펼치면 아이콘 180도 회전 = 접기 (펼침 상태는 저장 안 함)
+ *       기록 박스 맨 아래 가로 전체 얇은 띠(살짝 어두운 색) 가운데 펼치기 버튼(arrow-down-to-line) → 띠 위로 아이템 목록 (파티원 · 아이템명 · 판매가), 펼치면 아이콘 180도 회전 = 접기 (펼침 상태는 저장 안 함)
  *       items가 없는 예전 기록은 펼치기 버튼 없음
  *       최근 기록이 앞, 프로필 · 인원과 관계없이 하나의 목록
  * 저장: localStorage 'maple_util_party_multi' =
@@ -247,7 +247,6 @@
                 <li class="history-row">
                     <div class="history-top">
                         <span class="history-date">${fmtDate(h.at)}</span>
-                        ${toggle}
                         <button type="button" class="history-del" data-act="history-del" data-at="${h.at}" title="기록 삭제" aria-label="${fmtDate(h.at)} 기록 삭제"><span class="icon icon-x" aria-hidden="true"></span></button>
                     </div>
                     <div class="history-names">${h.names.map((n) => esc(n)).join(' · ')}</div>
@@ -256,6 +255,7 @@
                         <span>1인 <b title="${fmt(h.each)} 메소">${fmtUk(h.each)}</b></span>
                     </div>
                     ${on && h.items.length ? historyItemsHtml(h) : ''}
+                    ${toggle}
                 </li>`;
             }).join('')}</ul>`
             : '<div class="note">정산 결과의 [저장]을 누르면 여기에 기록됩니다.</div>';
