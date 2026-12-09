@@ -763,3 +763,125 @@
     font-weight: 700;
     outline: none;
 }
+
+/* 다중 분배: 정산 결과 | 분배 기록 (좁은 화면은 기록이 아래) */
+.multi-bottom {
+    max-width: 960px;
+    margin: 32px auto 0;
+    display: grid;
+    grid-template-columns: minmax(0, 640px) minmax(220px, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.multi-bottom .summary {
+    max-width: none;
+    margin: 0;
+}
+
+@media (max-width: 900px) {
+    .multi-bottom {
+        grid-template-columns: 1fr;
+        max-width: 640px;
+    }
+}
+
+/* 정산 결과 머리: 제목 ······ [저장] */
+.result-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.result-head h2 {
+    margin-bottom: 0;
+}
+
+.history-save {
+    padding: 4px 14px;
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    color: var(--accent);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.history-save:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 24%, var(--surface));
+}
+
+.history-save:disabled {
+    cursor: default;
+    opacity: 0.7;
+}
+
+/* 분배 기록 박스 */
+.multi-history {
+    padding: 18px 18px;
+}
+
+.history-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 520px;
+    overflow-y: auto;
+}
+
+.history-row {
+    padding: 10px 12px;
+    background: var(--surface2);
+    border-radius: 10px;
+    font-size: 0.8rem;
+}
+
+.history-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.history-date {
+    font-size: 0.72rem;
+    color: var(--muted);
+}
+
+.history-del {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    background: none;
+    border: 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.history-del:hover {
+    color: var(--red);
+}
+
+.history-names {
+    margin: 3px 0 4px;
+    font-weight: 700;
+    color: var(--text-bright);
+    overflow-wrap: anywhere;
+}
+
+.history-vals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    color: var(--muted);
+}
+
+.history-vals b {
+    color: var(--text-bright);
+}

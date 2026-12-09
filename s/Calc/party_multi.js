@@ -11,6 +11,9 @@
  * 파티원 이름: 블럭 제목(파티원 A ✎)을 누르면 이름 변경 (Enter · 바깥 클릭 = 확정, Esc = 취소, 비우면 기본 A · B · C)
  *         프로필마다 따로 저장 · 정산 결과(A → B)와 아이템 메모에도 그 이름으로 표시
  *         ⊗ = 삭제 (확인 창에서 [삭제] · [취소], 마지막 하나를 지우면 빈 프로필 1이 새로 생김)
+ * 분배 기록: 정산 결과 오른쪽 끝 [저장] → 오른쪽 기록 박스 맨 위에 추가 (최근 HISTORY_MAX개, ⊗ = 기록 하나 삭제)
+ *       localStorage 'maple_util_party_multi_history' = [{ at: 저장 시각(ms), names: [파티원 이름(없으면 A · B · C)], sold: 판매 합계(수수료 빼기 전), each: 1인 수령(목표 T) }]
+ *       최근 기록이 앞, 프로필 · 인원과 관계없이 하나의 목록
  * 저장: localStorage 'maple_util_party_multi' =
  *       { count: 2|3, groups: { 2: 인원별, 3: 인원별 } }
  *       인원별 = { active: 프로필 id, profiles: [{ id, name, people: 파티원[] }] }
@@ -26,6 +29,8 @@
     const MAX_ITEMS = 10;
     const MAX_NAME = 12;
     const KEY = 'maple_util_party_multi';
+    const HISTORY_KEY = 'maple_util_party_multi_history';
+    const HISTORY_MAX = 30;
     const TAB_KEY = 'maple_util_party_tab';
 
     function loadSaved() {
@@ -185,6 +190,48 @@
         return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     }
 
+    // ── 분배 기록 ──
+
+    function loadHistory() {
+        try {
+            const v = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+            return Array.isArray(v)
+                ? v.filter((h) => h && Number.isFinite(h.at) && Array.isArray(h.names) && Number.isFinite(h.sold) && Number.isFinite(h.each))
+                : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function storeHistory(list) {
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, HISTORY_MAX))); } catch (e) { }
+    }
+
+    // 저장 시각 → 'YYYY-MM-DD HH:mm'
+    function fmtDate(ms) {
+        const d = new Date(ms);
+        const p2 = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+    }
+
+    function historyHtml(list) {
+        const rows = list.length
+            ? `<ul class="history-list">${list.map((h) => `
+                <li class="history-row">
+                    <div class="history-top">
+                        <span class="history-date">${fmtDate(h.at)}</span>
+                        <button type="button" class="history-del" data-act="history-del" data-at="${h.at}" title="기록 삭제" aria-label="${fmtDate(h.at)} 기록 삭제"><span class="icon icon-x" aria-hidden="true"></span></button>
+                    </div>
+                    <div class="history-names">${h.names.map((n) => esc(n)).join(' · ')}</div>
+                    <div class="history-vals">
+                        <span>판매 합계 <b title="${fmt(h.sold)} 메소">${fmtUk(h.sold)}</b></span>
+                        <span>1인 <b title="${fmt(h.each)} 메소">${fmtUk(h.each)}</b></span>
+                    </div>
+                </li>`).join('')}</ul>`
+            : '<div class="note">정산 결과의 [저장]을 누르면 여기에 기록됩니다.</div>';
+        return `<h2>분배 기록</h2>${rows}`;
+    }
+
     function itemRowHtml(item) {
         const it = item || {};
         return `
@@ -237,6 +284,12 @@
         const peopleEl = root.querySelector('#multiPeople');
         const resultEl = root.querySelector('#multiResult');
         const profilesEl = root.querySelector('#multiProfiles');
+        const historyEl = root.querySelector('#multiHistory');
+        let lastResult = null;   // 지금 정산 결과 → [저장]하면 기록에 추가 ({ names, sold, each })
+
+        function renderHistory() {
+            historyEl.innerHTML = historyHtml(loadHistory());
+        }
         const state = normalize(loadSaved());
         let renaming = false;
 
@@ -321,9 +374,15 @@
             });
 
             if (!any) {
+                lastResult = null;
                 resultEl.innerHTML = '<div class="note">아이템 판매가를 입력하면 정산 결과가 나옵니다.</div>';
                 return;
             }
+            lastResult = {
+                names: people.map((p) => p.label),
+                sold: r.sold.reduce((a, v) => a + v, 0),
+                each: r.T,
+            };
 
             const list = r.transfers.filter((t) => t.amount > 0);
             const rows = list.length
@@ -340,7 +399,10 @@
                 : '').filter(Boolean).join('<br>');
 
             resultEl.innerHTML = `
-                <h2>정산 결과</h2>
+                <div class="result-head">
+                    <h2>정산 결과</h2>
+                    <button type="button" class="history-save" data-act="history-save" title="판매 합계 · 1인 수령 · 파티원을 오른쪽 기록에 저장">저장</button>
+                </div>
                 <ul class="transfer-list">${rows}</ul>
                 <div class="summary-grid">
                     <div class="summary-item">
@@ -467,6 +529,26 @@
                 }
                 return;
             }
+            if (btn.dataset.act === 'history-save') {
+                if (!lastResult) return;
+                const list = loadHistory();
+                list.unshift(Object.assign({ at: Date.now() }, lastResult));
+                storeHistory(list);
+                renderHistory();
+                btn.textContent = '저장됨';
+                btn.disabled = true;
+                setTimeout(() => {
+                    btn.textContent = '저장';
+                    btn.disabled = false;
+                }, 1200);
+                return;
+            }
+            if (btn.dataset.act === 'history-del') {
+                const at = Number(btn.dataset.at);
+                storeHistory(loadHistory().filter((h) => h.at !== at));
+                renderHistory();
+                return;
+            }
             if (btn.dataset.act === 'profile-add') {
                 const id = Math.max(...group().profiles.map((p) => p.id)) + 1;
                 group().profiles.push(newProfile(id));
@@ -501,6 +583,7 @@
         });
 
         build();
+        renderHistory();
     }
 
     // ── 탭 ──
