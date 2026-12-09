@@ -280,6 +280,10 @@ input[type="number"]::-webkit-outer-spin-button {
     --icon: url(../img/arrow-up-to-line.svg);
 }
 
+.icon-arrow-down-to-line {
+    --icon: url(../img/arrow-down-to-line.svg);
+}
+
 .icon-chevrons-left {
     --icon: url(../img/chevrons-left.svg);
 }

@@ -853,6 +853,62 @@
     color: var(--muted);
 }
 
+/* 펼치기: arrow-down-to-line, 펼친 상태는 180도 회전 = 접기 */
+.history-toggle {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    padding: 2px;
+    background: none;
+    border: 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.history-toggle:hover {
+    color: var(--accent);
+}
+
+.history-toggle .icon {
+    transition: transform 0.15s;
+}
+
+.history-toggle[aria-expanded="true"] .icon {
+    transform: rotate(180deg);
+}
+
+/* 펼친 아이템 목록: 파티원 | 아이템 | 판매가 */
+.history-items {
+    width: 100%;
+    margin-top: 8px;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+}
+
+.history-items th,
+.history-items td {
+    padding: 3px 4px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.history-items th {
+    color: var(--muted);
+    font-weight: 700;
+    border-top: 0;
+}
+
+.history-items .num {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.history-items th:last-child {
+    text-align: right;
+}
+
 .history-del {
     display: inline-flex;
     align-items: center;
