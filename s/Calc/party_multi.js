@@ -262,6 +262,10 @@
         return `<h2>분배 기록</h2>${rows}`;
     }
 
+    // 줄 맞춤용 빈 줄 (보이지 않음, 입력 · 저장 대상 아님): 실제 줄과 같은 구조라 높이가 같음
+    const PAD_ITEM_ROW = '<div class="item-row is-pad"><input class="item-name" tabindex="-1" disabled><input class="item-price" tabindex="-1" disabled><span class="item-remove"></span></div>';
+    const PAD_SEND_ROW = '<div class="send-row is-pad" aria-hidden="true"><span class="send-to">→</span><span class="send-meso">0</span><span class="send-uk">0.00억</span></div>';
+
     function itemRowHtml(item) {
         const it = item || {};
         return `
@@ -299,6 +303,8 @@
                 </div>
                 <div class="item-head" aria-hidden="true"><span class="item-name">아이템명</span><span class="item-price">판매가(억)</span><span class="item-remove"></span></div>
                 <div class="item-list">${items.map(itemRowHtml).join('')}</div>
+                <!-- 빈 줄 (박스 없이 공간만): 아이템 줄이 가장 많은 파티원에 맞춰 채움 → 아래 칸들이 같은 가로줄 -->
+                <div class="item-pad" aria-hidden="true"></div>
                 <button type="button" class="item-add" data-act="item-add">+ 아이템 추가</button>
                 <div class="fee-info p-fee">—</div>
                 <div class="amount-row">
@@ -344,7 +350,7 @@
                 name: b.dataset.name || '',
                 mvp: b.querySelector('.p-mvp').checked,
                 other: b.querySelector('.p-other').checked,
-                items: [...b.querySelectorAll('.item-row')].map((r) => ({
+                items: [...b.querySelectorAll('.item-list .item-row')].map((r) => ({
                     name: r.querySelector('.item-name').value,
                     price: r.querySelector('.item-price').value,
                 })),
@@ -398,8 +404,17 @@
             })).map((p) => ({ ...p, prices: p.items.map((it) => it.price) }));
         }
 
+        // 파티원 블럭끼리 같은 가로줄: 아이템 줄 수가 적은 파티원은 빈 줄(보이지 않음)로 채움
+        function syncItemPads() {
+            const bs = blocks();
+            const counts = bs.map((b) => b.querySelector('.item-list').children.length);
+            const max = Math.max(0, ...counts);
+            bs.forEach((b, i) => { b.querySelector('.item-pad').innerHTML = PAD_ITEM_ROW.repeat(max - counts[i]); });
+        }
+
         function render() {
             const people = readPeople(save());
+            syncItemPads();
             const any = people.some((p) => p.prices.length);
             const r = solve(people);
 
@@ -410,14 +425,19 @@
                     : '—';
                 b.querySelector('.p-net').innerHTML = any ? money(r.net[i]) : '—';
                 b.querySelector('.p-final').innerHTML = any ? money(r.final[i]) : '—';
-                // 보낼 메소: 받는이 · 메소(1의 자리까지, 쉼표 없이 = 게임에 그대로 입력) · x.xx억
-                const sends = any ? r.transfers.filter((t) => t.from === i && t.amount > 0) : [];
-                b.querySelector('.p-sends').innerHTML = sends.map((t) => `
+            });
+
+            // 보낼 메소: 받는이 · 메소(1의 자리까지, 쉼표 없이 = 게임에 그대로 입력) · x.xx억
+            //  보낼 줄이 가장 많은 파티원에 맞춰 나머지는 빈 줄(보이지 않음)로 채움 → 같은 가로줄
+            const sends = blocks().map((_, i) => (any ? r.transfers.filter((t) => t.from === i && t.amount > 0) : []));
+            const maxSends = Math.max(0, ...sends.map((s) => s.length));
+            blocks().forEach((b, i) => {
+                b.querySelector('.p-sends').innerHTML = sends[i].map((t) => `
                     <div class="send-row">
                         <span class="send-to">→ ${esc(people[t.to].label)}</span>
                         <span class="send-meso">${t.amount}</span>
                         <span class="send-uk">${fmtUk(t.amount)}</span>
-                    </div>`).join('');
+                    </div>`).join('') + PAD_SEND_ROW.repeat(maxSends - sends[i].length);
             });
 
             if (!any) {
@@ -630,6 +650,7 @@
                 list.insertAdjacentHTML('beforeend', itemRowHtml());
                 list.lastElementChild.querySelector('.item-name').focus();
                 save();
+                syncItemPads();
             } else if (btn.dataset.act === 'item-remove' && person) {
                 const list = person.querySelector('.item-list');
                 const row = btn.closest('.item-row');

@@ -964,6 +964,23 @@
     display: none;
 }
 
+/* 줄 맞춤용 빈 줄: 공간만 차지 (박스 · 글자 안 보임) */
+.item-row.is-pad,
+.send-row.is-pad {
+    visibility: hidden;
+}
+
+.item-pad {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;    /* .item-list 줄 사이 간격과 같음 */
+}
+
+.item-pad:empty {
+    display: none;
+}
+
 /* [→ 받는이] [메소] [x.xx억] */
 .send-row {
     display: grid;
