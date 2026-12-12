@@ -981,6 +981,20 @@
     display: none;
 }
 
+/* 판매 합계 / 수수료 두 줄, 잘 보이게 (단일 분배 .fee-info는 그대로) */
+.multi-person .p-fee {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.85rem;
+    color: var(--text);
+}
+
+.multi-person .p-fee .fee-chain,
+.multi-person .p-fee .fee-result {
+    font-size: 0.92rem;
+}
+
 /* [→ 받는이] [메소] [x.xx억] */
 .send-row {
     display: grid;

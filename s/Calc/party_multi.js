@@ -420,9 +420,10 @@
 
             blocks().forEach((b, i) => {
                 const p = people[i];
-                b.querySelector('.p-fee').innerHTML = p.prices.length
-                    ? `판매 합계 <span class="fee-chain">${fmtUk(r.sold[i])}</span> · 수수료 <span class="fee-result">${sellFee(p)}%</span>`
-                    : '—';
+                // 두 줄: 판매 합계 / 수수료 (판매가가 없어도 두 줄 유지 → 파티원 블럭끼리 같은 가로줄)
+                b.querySelector('.p-fee').innerHTML = `
+                    <div>판매 합계 <span class="fee-chain">${p.prices.length ? fmtUk(r.sold[i]) : '—'}</span></div>
+                    <div>수수료 <span class="fee-result">${sellFee(p)}%</span></div>`;
                 b.querySelector('.p-net').innerHTML = any ? money(r.net[i]) : '—';
                 b.querySelector('.p-final').innerHTML = any ? money(r.final[i]) : '—';
             });
