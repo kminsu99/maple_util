@@ -290,8 +290,12 @@
             <div class="block member multi-person" data-p="${i}" data-name="${esc(name)}">
                 <div class="block-header">${personTitleHtml(i, name)}</div>
                 <div class="block-checks">
-                    <label class="chk-wrap"><input type="checkbox" class="p-mvp" ${sp.mvp === false ? '' : 'checked'}><span>MVP</span></label>
-                    <label class="chk-wrap"><input type="checkbox" class="p-other" ${sp.other ? 'checked' : ''}><span>타서버</span></label>
+                    <div class="chk-row">
+                        <label class="chk-wrap"><input type="checkbox" class="p-mvp" ${sp.mvp === false ? '' : 'checked'}><span>MVP</span></label>
+                        <label class="chk-wrap"><input type="checkbox" class="p-other" ${sp.other ? 'checked' : ''}><span>타서버</span></label>
+                    </div>
+                    <!-- 이 파티원이 보낼 메소: [→ 받는이] [메소] [x.xx억] 줄 (없으면 비어 있음, render에서 채움) -->
+                    <div class="p-sends"></div>
                 </div>
                 <div class="item-head" aria-hidden="true"><span class="item-name">아이템명</span><span class="item-price">판매가(억)</span><span class="item-remove"></span></div>
                 <div class="item-list">${items.map(itemRowHtml).join('')}</div>
@@ -406,6 +410,14 @@
                     : '—';
                 b.querySelector('.p-net').innerHTML = any ? money(r.net[i]) : '—';
                 b.querySelector('.p-final').innerHTML = any ? money(r.final[i]) : '—';
+                // 보낼 메소: 받는이 · 메소(1의 자리까지, 쉼표 없이 = 게임에 그대로 입력) · x.xx억
+                const sends = any ? r.transfers.filter((t) => t.from === i && t.amount > 0) : [];
+                b.querySelector('.p-sends').innerHTML = sends.map((t) => `
+                    <div class="send-row">
+                        <span class="send-to">→ ${esc(people[t.to].label)}</span>
+                        <span class="send-meso">${t.amount}</span>
+                        <span class="send-uk">${fmtUk(t.amount)}</span>
+                    </div>`).join('');
             });
 
             if (!any) {

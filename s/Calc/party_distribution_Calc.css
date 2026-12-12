@@ -946,3 +946,52 @@
 .history-vals b {
     color: var(--text-bright);
 }
+
+/* 다중 분배 파티원: MVP · 타서버 한 줄, 그 아래 보낼 메소 줄 */
+.multi-person .chk-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+}
+
+.p-sends {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.p-sends:empty {
+    display: none;
+}
+
+/* [→ 받는이] [메소] [x.xx억] */
+.send-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: 10px;
+    padding: 6px 10px;
+    background: var(--surface2);
+    border-radius: 8px;
+    font-size: 0.8rem;
+}
+
+.send-to {
+    font-weight: 700;
+    color: var(--text-bright);
+    white-space: nowrap;
+}
+
+.send-meso {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    color: var(--blue);
+    text-align: right;
+    user-select: all;   /* 한 번 클릭으로 전체 선택 → 복사 */
+}
+
+.send-uk {
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: nowrap;
+}
