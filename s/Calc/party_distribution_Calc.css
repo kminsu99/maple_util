@@ -1026,3 +1026,33 @@
     color: var(--muted);
     white-space: nowrap;
 }
+
+/* 3인: 파티원 A · B · C 세 칸 격자에 맞춤
+ *  정산 결과 = A 왼쪽 선 ~ B 오른쪽 선, 분배 기록 = C 칸과 같은 폭 (좁은 화면은 한 줄씩) */
+#viewMulti[data-people="3"] #multiPeople,
+#viewMulti[data-people="3"] .multi-bottom {
+    max-width: 900px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+#viewMulti[data-people="3"] .multi-person {
+    min-width: 0;
+    max-width: none;
+}
+
+#viewMulti[data-people="3"] #multiResult {
+    grid-column: span 2;
+}
+
+@media (max-width: 700px) {
+    #viewMulti[data-people="3"] #multiPeople,
+    #viewMulti[data-people="3"] .multi-bottom {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #viewMulti[data-people="3"] #multiResult {
+        grid-column: auto;
+    }
+}
