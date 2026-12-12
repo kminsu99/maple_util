@@ -384,7 +384,6 @@
         function build() {
             const set = current().people;
             peopleEl.innerHTML = NAMES.slice(0, count()).map((_, i) => personHtml(i, set[i])).join('');
-            root.dataset.people = String(count());   // CSS: 3인이면 파티원 칸 · 정산 결과 · 분배 기록 세로선 맞춤
             root.querySelectorAll('[data-count]').forEach((btn) => {
                 btn.setAttribute('aria-pressed', String(Number(btn.dataset.count) === count()));
             });
