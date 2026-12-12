@@ -8,9 +8,9 @@
  *     마지막에 고른 탭은 localStorage 'maple_util_party_tab' ('single' | 'multi') → 주소에 #multi 가 없어도 다음에 그 탭으로 열림
  * 분류: 인원(2인 · 3인)이 위, 프로필이 그 아래 → 2인 프로필과 3인 프로필은 따로
  * 프로필: [프로필 1 ⊗] [프로필 2 ⊗] … [+] / 지금 프로필 이름을 누르면 이름 변경 (Enter · 바깥 클릭 = 확정, Esc = 취소)
+ *         ⊗ = 삭제 (확인 창에서 [삭제] · [취소], 마지막 하나를 지우면 빈 프로필 1이 새로 생김)
  * 파티원 이름: 블럭 제목(파티원 A ✎)을 누르면 이름 변경 (Enter · 바깥 클릭 = 확정, Esc = 취소, 비우면 기본 A · B · C)
  *         프로필마다 따로 저장 · 정산 결과(A → B)와 아이템 메모에도 그 이름으로 표시
- *         ⊗ = 삭제 (확인 창에서 [삭제] · [취소], 마지막 하나를 지우면 빈 프로필 1이 새로 생김)
  * 분배 기록: 정산 결과 오른쪽 끝 [저장] → 오른쪽 기록 박스 맨 위에 추가 (최근 HISTORY_MAX개, ⊗ = 기록 하나 삭제)
  *       localStorage 'maple_util_party_multi_history' = [{ at: 저장 시각(ms), names: [파티원 이름(없으면 A · B · C)], sold: 판매 합계(수수료 빼기 전), each: 1인 수령(목표 T),
  *                                                          items: [{ owner: 파티원 이름, name: 아이템명, price: 판매가(메소, 수수료 빼기 전) }] }]
@@ -30,23 +30,25 @@
     const UK = 100000000;
     const NAMES = ['A', 'B', 'C'];
     const MAX_ITEMS = 10;
-    const MAX_NAME = 12;
+    const MAX_NAME = 12;          // 파티원 이름
+    const MAX_PROFILE_NAME = 20;  // 프로필 이름
     const KEY = 'maple_util_party_multi';
     const HISTORY_KEY = 'maple_util_party_multi_history';
     const HISTORY_MAX = 30;
     const TAB_KEY = 'maple_util_party_tab';
 
-    function loadSaved() {
+    // localStorage JSON 읽기 · 쓰기 (저장소를 못 쓰거나 값이 깨졌으면 fallback, 쓰기 실패는 무시)
+    function readJson(key, fallback) {
         try {
-            const v = JSON.parse(localStorage.getItem(KEY) || 'null');
-            return v && typeof v === 'object' ? v : null;
+            const raw = localStorage.getItem(key);
+            return raw === null ? fallback : JSON.parse(raw);
         } catch (e) {
-            return null;
+            return fallback;
         }
     }
 
-    function store(v) {
-        try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { }
+    function writeJson(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { }
     }
 
     function newProfile(id) {
@@ -54,7 +56,7 @@
     }
 
     function cleanName(name, id) {
-        return typeof name === 'string' && name.trim() ? name.trim().slice(0, 20) : `프로필 ${id}`;
+        return typeof name === 'string' && name.trim() ? name.trim().slice(0, MAX_PROFILE_NAME) : `프로필 ${id}`;
     }
 
     // 인원별 → 항상 { active, profiles: [≥1] }
@@ -196,21 +198,17 @@
     // ── 분배 기록 ──
 
     function loadHistory() {
-        try {
-            const v = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-            return Array.isArray(v)
-                ? v.filter((h) => h && Number.isFinite(h.at) && Array.isArray(h.names) && Number.isFinite(h.sold) && Number.isFinite(h.each))
-                    .map((h) => Object.assign({}, h, {
-                        items: (Array.isArray(h.items) ? h.items : []).filter((it) => it && Number.isFinite(it.price)),
-                    }))
-                : [];
-        } catch (e) {
-            return [];
-        }
+        const v = readJson(HISTORY_KEY, []);
+        return Array.isArray(v)
+            ? v.filter((h) => h && Number.isFinite(h.at) && Array.isArray(h.names) && Number.isFinite(h.sold) && Number.isFinite(h.each))
+                .map((h) => Object.assign({}, h, {
+                    items: (Array.isArray(h.items) ? h.items : []).filter((it) => it && Number.isFinite(it.price)),
+                }))
+            : [];
     }
 
     function storeHistory(list) {
-        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, HISTORY_MAX))); } catch (e) { }
+        writeJson(HISTORY_KEY, list.slice(0, HISTORY_MAX));
     }
 
     // 저장 시각 → 'YYYY-MM-DD HH:mm'
@@ -325,14 +323,14 @@
         const resultEl = root.querySelector('#multiResult');
         const profilesEl = root.querySelector('#multiProfiles');
         const historyEl = root.querySelector('#multiHistory');
-        let lastResult = null;   // 지금 정산 결과 → [저장]하면 기록에 추가 ({ names, sold, each })
+        let lastResult = null;   // 지금 정산 결과 → [저장]하면 기록에 추가 ({ names, items, sold, each })
 
         const openHistory = new Set();   // 펼친 기록 (저장 안 함)
 
         function renderHistory() {
             historyEl.innerHTML = historyHtml(loadHistory(), openHistory);
         }
-        const state = normalize(loadSaved());
+        const state = normalize(readJson(KEY, null));
         let renaming = false;
 
         const count = () => state.count;
@@ -345,8 +343,8 @@
 
         // 지금 화면(프로필 · 인원)의 입력을 state에 넣고 저장 → 저장한 입력 그대로(문자열, 빈 줄 포함) 반환
         //  계산용 값은 readPeople(raw)로 따로 만듦 (저장값은 입력 그대로 유지해야 새로고침 때 입력칸이 같음)
-        function save() {
-            const raw = blocks().map((b) => ({
+        function save(bs = blocks()) {
+            const raw = bs.map((b) => ({
                 name: b.dataset.name || '',
                 mvp: b.querySelector('.p-mvp').checked,
                 other: b.querySelector('.p-other').checked,
@@ -356,7 +354,7 @@
                 })),
             }));
             current().people = raw;
-            store(state);
+            writeJson(KEY, state);
             return raw;
         }
 
@@ -364,7 +362,7 @@
             profilesEl.innerHTML = group().profiles.map((p) => {
                 const on = p.id === group().active;
                 if (on && renaming) {
-                    return `<input class="profile-name-input" type="text" maxlength="20" value="${esc(p.name)}" aria-label="프로필 이름">`;
+                    return `<input class="profile-name-input" type="text" maxlength="${MAX_PROFILE_NAME}" value="${esc(p.name)}" aria-label="프로필 이름">`;
                 }
                 return `
                     <span class="profile-chip${on ? ' is-on' : ''}">
@@ -405,20 +403,25 @@
         }
 
         // 파티원 블럭끼리 같은 가로줄: 아이템 줄 수가 적은 파티원은 빈 줄(보이지 않음)로 채움
-        function syncItemPads() {
-            const bs = blocks();
+        function syncItemPads(bs = blocks()) {
             const counts = bs.map((b) => b.querySelector('.item-list').children.length);
             const max = Math.max(0, ...counts);
             bs.forEach((b, i) => { b.querySelector('.item-pad').innerHTML = PAD_ITEM_ROW.repeat(max - counts[i]); });
         }
 
         function render() {
-            const people = readPeople(save());
-            syncItemPads();
+            const bs = blocks();
+            const people = readPeople(save(bs));
+            syncItemPads(bs);
             const any = people.some((p) => p.prices.length);
             const r = solve(people);
 
-            blocks().forEach((b, i) => {
+            // 보낼 메소: 받는이 · 메소(1의 자리까지, 쉼표 없이 = 게임에 그대로 입력) · x.xx억
+            //  보낼 줄이 가장 많은 파티원에 맞춰 나머지는 빈 줄(보이지 않음)로 채움 → 같은 가로줄
+            const sends = bs.map((_, i) => (any ? r.transfers.filter((t) => t.from === i && t.amount > 0) : []));
+            const maxSends = Math.max(0, ...sends.map((s) => s.length));
+
+            bs.forEach((b, i) => {
                 const p = people[i];
                 // 두 줄: 판매 합계 / 수수료 (판매가가 없어도 두 줄 유지 → 파티원 블럭끼리 같은 가로줄)
                 b.querySelector('.p-fee').innerHTML = `
@@ -426,13 +429,6 @@
                     <div>수수료 <span class="fee-result">${sellFee(p)}%</span></div>`;
                 b.querySelector('.p-net').innerHTML = any ? money(r.net[i]) : '—';
                 b.querySelector('.p-final').innerHTML = any ? money(r.final[i]) : '—';
-            });
-
-            // 보낼 메소: 받는이 · 메소(1의 자리까지, 쉼표 없이 = 게임에 그대로 입력) · x.xx억
-            //  보낼 줄이 가장 많은 파티원에 맞춰 나머지는 빈 줄(보이지 않음)로 채움 → 같은 가로줄
-            const sends = blocks().map((_, i) => (any ? r.transfers.filter((t) => t.from === i && t.amount > 0) : []));
-            const maxSends = Math.max(0, ...sends.map((s) => s.length));
-            blocks().forEach((b, i) => {
                 b.querySelector('.p-sends').innerHTML = sends[i].map((t) => `
                     <div class="send-row">
                         <span class="send-to">→ ${esc(people[t.to].label)}</span>
@@ -470,7 +466,7 @@
             resultEl.innerHTML = `
                 <div class="result-head">
                     <h2>정산 결과</h2>
-                    <button type="button" class="history-save" data-act="history-save" title="판매 합계 · 1인 수령 · 파티원을 오른쪽 기록에 저장">저장</button>
+                    <button type="button" class="history-save" data-act="history-save" title="파티원 · 판매 합계 · 1인 수령 · 아이템을 오른쪽 기록에 저장">저장</button>
                 </div>
                 <ul class="transfer-list">${rows}</ul>
                 <div class="summary-grid">
@@ -532,14 +528,14 @@
             build();
         }
 
-        function finishRename(commit) {
-            const input = profilesEl.querySelector('.profile-name-input');
+        // 프로필 이름 변경 끝: commit = 확정 (비우면 그대로)
+        function finishRename(input, commit) {
             if (!renaming || !input) return;
             renaming = false;
-            const name = input.value.trim().slice(0, 20);
+            const name = input.value.trim().slice(0, MAX_PROFILE_NAME);
             if (commit && name) {
                 current().name = name;
-                store(state);
+                writeJson(KEY, state);
             }
             renderProfiles();
         }
@@ -561,22 +557,19 @@
         const isCheckbox = (el) => el.type === 'checkbox';
         peopleEl.addEventListener('input', (e) => { if (!isNameInput(e.target) && !isCheckbox(e.target)) render(); });
         peopleEl.addEventListener('change', (e) => { if (isCheckbox(e.target)) render(); });
-        peopleEl.addEventListener('keydown', (e) => {
-            if (!isNameInput(e.target)) return;
-            if (e.key === 'Enter') finishPersonRename(e.target, true, true);
-            else if (e.key === 'Escape') finishPersonRename(e.target, false, true);
-        });
-        peopleEl.addEventListener('focusout', (e) => {
-            if (isNameInput(e.target)) finishPersonRename(e.target, true, false);
-        });
-        profilesEl.addEventListener('keydown', (e) => {
-            if (!e.target.classList.contains('profile-name-input')) return;
-            if (e.key === 'Enter') finishRename(true);
-            else if (e.key === 'Escape') finishRename(false);
-        });
-        profilesEl.addEventListener('focusout', (e) => {
-            if (e.target.classList.contains('profile-name-input')) finishRename(true);
-        });
+        // 이름 입력칸 공통: Enter = 확정, Esc = 취소 (둘 다 키보드 → refocus), 바깥 클릭 = 확정
+        function bindInlineEdit(container, isInput, finish) {
+            container.addEventListener('keydown', (e) => {
+                if (!isInput(e.target)) return;
+                if (e.key === 'Enter') finish(e.target, true, true);
+                else if (e.key === 'Escape') finish(e.target, false, true);
+            });
+            container.addEventListener('focusout', (e) => {
+                if (isInput(e.target)) finish(e.target, true, false);
+            });
+        }
+        bindInlineEdit(peopleEl, isNameInput, finishPersonRename);
+        bindInlineEdit(profilesEl, (el) => el.classList.contains('profile-name-input'), finishRename);
         root.addEventListener('click', (e) => {
             const btn = e.target.closest('button');
             if (!btn) return;
@@ -681,12 +674,10 @@
             show(name);
         }
         tabs.forEach((t) => t.addEventListener('click', () => {
-            try { localStorage.setItem(TAB_KEY, t.dataset.tab); } catch (e) { }
+            writeJson(TAB_KEY, t.dataset.tab);
             choose(t.dataset.tab);
         }));
-        let last = null;
-        try { last = localStorage.getItem(TAB_KEY); } catch (e) { }
-        choose(location.hash === '#multi' || last === 'multi' ? 'multi' : 'single');
+        choose(location.hash === '#multi' || readJson(TAB_KEY, null) === 'multi' ? 'multi' : 'single');
     }
 
     mountMulti(document.getElementById('viewMulti'));

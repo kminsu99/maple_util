@@ -459,10 +459,6 @@
     color: var(--blue);
 }
 
-.multi-person {
-    max-width: 300px;
-}
-
 .item-list {
     display: flex;
     flex-direction: column;
@@ -764,26 +760,15 @@
     outline: none;
 }
 
-/* 다중 분배: 정산 결과 | 분배 기록 (좁은 화면은 기록이 아래) */
+/* 다중 분배: 정산 결과 | 분배 기록 (칸 배치는 아래 #viewMulti 격자) */
 .multi-bottom {
-    max-width: 960px;
     margin: 32px auto 0;
-    display: grid;
-    grid-template-columns: minmax(0, 640px) minmax(220px, 1fr);
-    gap: 16px;
     align-items: start;
 }
 
 .multi-bottom .summary {
     max-width: none;
     margin: 0;
-}
-
-@media (max-width: 900px) {
-    .multi-bottom {
-        grid-template-columns: 1fr;
-        max-width: 640px;
-    }
 }
 
 /* 정산 결과 머리: 제목 ······ [저장] */
