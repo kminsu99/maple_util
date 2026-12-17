@@ -540,6 +540,20 @@
         if (text !== el.value) el.value = text;
     });
 
+    // 시간 칸: 누르면 'xx분xx초' → 'xx:xx'로 바꿔 입력, 값이 안 바뀌고 벗어나면 다시 'xx분xx초' (바뀌면 change → 다시 그림)
+    $view.addEventListener('focusin', (e) => {
+        const el = e.target;
+        if (!TIME_INPUTS[el.dataset.act]) return;
+        el.value = el.dataset.edit;
+        el.select();
+    });
+
+    $view.addEventListener('focusout', (e) => {
+        const el = e.target;
+        if (!TIME_INPUTS[el.dataset.act]) return;
+        el.value = BcStore.formatManualLabel(BcStore.parseManualTime(el.dataset.edit));
+    });
+
     // 엔터 키로 입력 확정
     $view.addEventListener('keydown', (e) => {
         const act = e.target.dataset.act;

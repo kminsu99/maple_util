@@ -45,11 +45,12 @@
     }
 
     // 시간 직접입력 칸 → 초: 'xx' = xx분, 'xx:xx' = xx분 xx초 (초는 0~59)
+    //  숫자만 3자리까지는 분('130' = 130분), 4~5자리면 뒤 2자리가 초: '1230' = 12분 30초
     //  빈칸·0 = null, 형식이 틀리면 undefined (이전 값 유지)
     function parseManualTime(value) {
         const s = String(value ?? '').trim();
         if (s === '') return null;
-        const m = s.match(/^(\d{1,3})(?::(\d{1,2}))?$/);
+        const m = s.match(/^(\d{1,3})(?::(\d{1,2}))?$/) || s.match(/^(\d{1,3})(\d{2})$/);
         if (!m) return undefined;
         const sec = m[2] === undefined ? 0 : parseInt(m[2], 10);
         if (sec > 59) return undefined;
@@ -63,6 +64,12 @@
         const m = Math.floor(seconds / 60);
         const s = seconds % 60;
         return s ? `${m}:${String(s).padStart(2, '0')}` : String(m);
+    }
+
+    // 초 → 시간 직접입력 칸 보기 (입력 중이 아닐 때): 'xx분xx초'
+    function formatManualLabel(seconds) {
+        if (!seconds) return '';
+        return `${Math.floor(seconds / 60)}분${String(seconds % 60).padStart(2, '0')}초`;
     }
 
     // 저장값 → 시간 직접입력(초): manualSec, 없으면 예전 manualMin(분) × 60
@@ -208,7 +215,7 @@
     const saveApiCache = (cache) => Store.save(API_CACHE_NAME, cache);
 
     window.BcStore = Object.freeze({
-        defaultState, normalizeState, normalizeRow, positiveDigits, champDigits, parseManualTime, formatManualTime,
+        defaultState, normalizeState, normalizeRow, positiveDigits, champDigits, parseManualTime, formatManualTime, formatManualLabel,
         DEFAULT_ORDER, orderFrom, orderIndices, normalizeColor, nextGroupColor,
         load, save, loadApiCache, saveApiCache,
     });

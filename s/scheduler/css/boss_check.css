@@ -650,9 +650,16 @@
     width: calc(4ch + 14px);
 }
 
+/* 시간 직접입력: 'xx분xx초'가 들어가는 폭, 값이 있고 입력 중이 아니면 칸 테두리 · 배경 없이 글자만 */
 .add-input.is-min {
-    width: calc(5ch + 14px);
-    margin-right: 2px;
+    width: calc(9ch + 8px);
+}
+
+.add-input.is-min.has-value:not(:focus) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-bright);
+    cursor: text;
 }
 
 /* 내 배율: 보스 · 인원 × 배율과의 여백 최소화 */
