@@ -15,6 +15,14 @@
     gap: 8px;
 }
 
+/* API 집계 오류 안내 (메뉴 아래 한 줄) */
+.api-notice {
+    margin: 8px 0 0;
+    font-size: 0.76rem;
+    color: var(--red);
+    text-align: right;
+}
+
 /* [갱신] 버튼 + 아래 마지막 API 호출 시각 */
 .refresh-box {
     display: flex;
