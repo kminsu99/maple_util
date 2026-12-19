@@ -6,33 +6,18 @@
     gap: 20px;
 }
 
-/* 시즌 로고: 헤더 아래 메뉴 줄 왼쪽 (원본 985 × 290), 버튼은 오른쪽으로 밀림
- * 검은 배경 전제 이미지라 로고 뒤에 흐린 검은 사각형을 깜 (테마 공통)
- *  - 로고 범위는 꽉 찬 검정, 둘레 여백(--logo-pad)에서 흐려져 사라짐 */
-.season-logo-wrap {
-    --logo-pad: 10px;
-    position: relative;
-    isolation: isolate;   /* ::before(z-index -1)가 로고 바로 뒤에만 깔리게 */
-    flex: none;
-    margin-right: auto;
-    padding: var(--logo-pad) calc(var(--logo-pad) * 2);
-}
-
-.season-logo-wrap::before {
-    content: '';
-    position: absolute;
-    inset: var(--logo-pad) calc(var(--logo-pad) * 2);
-    z-index: -1;
-    background: #000;
-    border-radius: 16px;
-    filter: blur(var(--logo-pad));
-    pointer-events: none;
-}
-
+/* 시즌 로고: 헤더 아래 메뉴 줄 왼쪽 (원본 985 × 290), 버튼은 오른쪽으로 밀림 */
 .season-logo {
     display: block;
     width: auto;
     height: 56px;
+    flex: none;
+    margin-right: auto;
+}
+
+/* 라이트 테마: 흰 로고가 밝은 배경에 묻히지 않게 그림자 */
+:root[data-theme="light"] .season-logo {
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.7)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
 }
 
 /* 본문 상단 오른쪽 버튼 (캐릭터 등록/해제) */
