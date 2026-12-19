@@ -1,6 +1,7 @@
 /* ── 스케줄 보드: 주간 컨텐츠 섹션 ──
  * 서버 박스마다 캐릭터별 주간 컨텐츠를 항목 단위로 합산 (같은 이름은 한 줄)
  * 게이지: 계정 박스(에픽 던전, 전체 서버 주 3회) + 서버 박스마다 항목별 게이지
+ * 아케인 심볼 지역(여로 · 츄츄 · 레헬른 · 아르카나 · 모라스 · 에스페라)은 '아케인 심볼 주간퀘' 한 줄로 묶음
  * 편집: 서버 박스마다 [편집] 버튼, 서버별로 따로 편집·저장·초기화
  *  - 메뉴 순서: 서버별 (저장: { 서버: [항목 이름...] }), ▲▼ 버튼 또는 ⠿ 끌어 놓기
  *    이전 버전의 서버 공통 순서(배열)는 서버별 순서가 없을 때 기본값으로 사용
@@ -49,11 +50,14 @@
     }
 
     // 저장된 순서대로 정렬, 저장 순서에 없는 새 항목은 원래 순서대로 뒤에 붙임
+    //  묶음 줄(아케인 심볼)이 저장 순서에 없으면 묶인 원래 항목 중 가장 앞 위치 사용
     function applyOrder(world, rows) {
         const order = savedOrder(world);
         const pos = (r, i) => {
             const k = order.indexOf(r.name);
-            return k >= 0 ? k : order.length + i;
+            if (k >= 0) return k;
+            const old = (r.sources || []).map((n) => order.indexOf(n)).filter((x) => x >= 0);
+            return old.length ? Math.min(...old) : order.length + i;
         };
         return rows.map((r, i) => ({ r, p: pos(r, i) })).sort((a, b) => a.p - b.p).map((x) => x.r);
     }
@@ -93,8 +97,16 @@
     }
 
     // ── 행 계산 ──
-    // 완료 기준: 월드당 1회 → 한 명이라도 / 월드 공유(에픽 던전 포함) → 이 서버에서 완료 / 에픽 던전 → 한 명이라도 / 그 외 → 등록 캐릭터 모두
+    // 아케인 심볼 주간퀘: [지역, 완료 여부] (ARCANE_PARTS 순서, 이 서버에 있는 지역만)
+    function arcaneParts(r) {
+        return R.ARCANE_PARTS.filter((p) => r.parts.has(p)).map((p) => [p, r.parts.get(p).length > 0]);
+    }
+
+    const arcaneDone = (r) => arcaneParts(r).filter(([, done]) => done).length;
+
+    // 완료 기준: 아케인 심볼 → 모든 지역 / 월드당 1회 → 한 명이라도 / 월드 공유(에픽 던전 포함) → 이 서버에서 완료 / 에픽 던전 → 한 명이라도 / 그 외 → 등록 캐릭터 모두
     function isRowDone(r) {
+        if (r.arcane) return arcaneDone(r) >= r.parts.size;
         if (r.once) return r.cleared.length > 0;
         if (r.shared) return r.clearedWorlds.length >= r.worlds.length;
         if (r.epic) return r.cleared.length > 0;
@@ -116,23 +128,39 @@
                 const list = d.weekly_contents || [];
                 const shown = new Set(ctx.visible(list));
                 list.filter((it) => shown.has(it) || R.isEpic(it.content_name)).forEach((it) => {
-                    const key = String(it.content_name || '').trim();
+                    const source = String(it.content_name || '').trim();
+                    const part = R.arcanePart(source);   // 아케인 심볼 지역이면 묶음 줄로
+                    const key = part ? R.ARCANE_WEEKLY : source;
                     let r = byKey.get(key);
                     if (!r) {
-                        r = {
-                            name: key,
-                            epic: R.isEpic(key),
-                            shared: SchedulerState.isWorldShared(key),
-                            once: R.isWorldOnce(key),   // 월드당 1회
-                            members: [], cleared: [], worlds: [], clearedWorlds: [],
-                        };
+                        r = part
+                            ? {
+                                name: key,
+                                arcane: true,
+                                parts: new Map(),   // 지역 → 클리어한 캐릭터
+                                sources: [],        // 묶인 원래 항목 이름 (이전 메뉴 순서 위치 찾기용)
+                                members: [], cleared: [], worlds: [], clearedWorlds: [],
+                            }
+                            : {
+                                name: key,
+                                epic: R.isEpic(key),
+                                shared: SchedulerState.isWorldShared(key),
+                                once: R.isWorldOnce(key),   // 월드당 1회
+                                members: [], cleared: [], worlds: [], clearedWorlds: [],
+                            };
                         byKey.set(key, r);
                         rows.push(r);
                     }
                     const add = (arr, v) => { if (!arr.includes(v)) arr.push(v); };
+                    const done = SchedulerState.contentDone(it);
+                    if (part) {
+                        if (!r.parts.has(part)) r.parts.set(part, []);
+                        add(r.sources, source);
+                        if (done) add(r.parts.get(part), d.character_name);
+                    }
                     add(r.members, d.character_name);
                     add(r.worlds, d.world_name);
-                    if (SchedulerState.contentDone(it)) {
+                    if (done) {
                         add(r.cleared, d.character_name);
                         add(r.clearedWorlds, d.world_name);
                     }
@@ -169,6 +197,11 @@
                 if (R.isXmpark(r.name)) {
                     xmShown = true;
                     return xmGauge(r.name);
+                }
+                // 아케인 심볼: 완료한 지역 수 / 지역 수, 펼치면 지역별 0/1 · 1/1
+                if (r.arcane) {
+                    const children = arcaneParts(r).map(([p, done]) => [esc(p), 'is-item', done ? 1 : 0, 1, '', { name: p }]);
+                    return [esc(r.name), 'is-item', arcaneDone(r), r.parts.size, '', { name: r.name, children }];
                 }
                 // 월드 공유·월드당 1회: 서버 단위라 캐릭터 줄 없음
                 if (r.shared || r.once) return [esc(R.shortName(r.name)), 'is-item', isRowDone(r) ? 1 : 0, 1, '', { name: r.name }];
@@ -271,6 +304,11 @@
             let names = '';
             if (xm !== null) {
                 count = `<span class="sb-agg-count">${xm}/${R.XMPARK_LIMIT}</span>`;
+            } else if (r.arcane) {
+                // 아케인 심볼: 완료한 지역 수 / 지역 수, 지역 이름 모두 표시하고 완료한 지역은 초록
+                const parts = arcaneParts(r);
+                count = `<span class="sb-agg-count">${arcaneDone(r)}/${parts.length}</span>`;
+                names = namesHtml(parts.map(([p, done]) => `<span class="${done ? 'sb-agg-name' : 'sb-agg-member'}">${esc(p)}</span>`).join(''));
             } else if (r.shared) {
                 // 월드 공유(에픽 던전): 캐릭터별 구분이 안 되므로 완료 표시(✓)만
             } else if (/무릉/.test(r.name)) {

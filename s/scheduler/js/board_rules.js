@@ -91,11 +91,23 @@
     }
 
     // 월드당 1회 항목 (줄임말 기준): 서버에서 한 캐릭터만 하면 완료 → 게이지 0/1 또는 1/1
-    // (익몬은 월드당 2회 → XMPARK_LIMIT)
-    const WORLD_ONCE = ['유니온코인', '유니온코인(PC)', '여로', '츄츄', '레헬른', '아르카나', '모라스', '에스페라'];
+    // (익몬은 월드당 2회 → XMPARK_LIMIT, 아케인 심볼 지역은 아래 ARCANE_WEEKLY로 묶음)
+    const WORLD_ONCE = ['유니온코인', '유니온코인(PC)'];
 
     function isWorldOnce(name) {
         return WORLD_ONCE.includes(shortName(name));
+    }
+
+    // 아케인 심볼 주간퀘: 지역 6개(줄임말 기준, 표시 순서)를 서버마다 한 줄로 묶음
+    //  - 지역마다 월드당 1회 (서버에서 한 캐릭터만 하면 그 지역 완료)
+    //  - 클리어 = 완료한 지역 수 / 지역 수, 모든 지역을 완료하면 완료
+    const ARCANE_WEEKLY = '아케인 심볼 주간퀘';
+    const ARCANE_PARTS = ['여로', '츄츄', '레헬른', '아르카나', '모라스', '에스페라'];
+
+    // 아케인 심볼 지역 줄임말 (해당 없으면 null)
+    function arcanePart(name) {
+        const s = shortName(name);
+        return ARCANE_PARTS.includes(s) ? s : null;
     }
 
     // ── 일일퀘스트 이름 ──
@@ -125,6 +137,7 @@
         bossRank, BOSS_DDAY_RED, BOSS_FLAT_MAX,
         MPARK_MAX, isMpark,
         EPIC_LIMIT, isEpic, XMPARK_LIMIT, isXmpark, shortName, isWorldOnce,
+        ARCANE_WEEKLY, ARCANE_PARTS, arcanePart,
         dailyQuestName,
     };
 })();
