@@ -23,9 +23,15 @@
     gap: 6px;
 }
 
-/* 메뉴 [+ 추가]: 스케줄러 등록 캐릭터 목록 (누르면 빈 프로파일 추가) */
+/* 메뉴 [(+) 추가] (circle-plus.svg 아이콘): 스케줄러 등록 캐릭터 목록 (누르면 빈 프로파일 추가) */
 .bc-add {
     position: relative;
+}
+
+.bc-add > .top-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
 }
 
 .add-pop {
