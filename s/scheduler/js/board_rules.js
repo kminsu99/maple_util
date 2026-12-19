@@ -90,6 +90,14 @@
         return hit ? hit[1] : name;
     }
 
+    // 서버 박스 맨 위에 고정하는 항목 (줄임말 기준, 이 순서), 메뉴 순서 편집과 관계없음
+    const WEEKLY_PINNED = ['익몬', '수로', '플래그'];
+
+    // 고정 순위 (고정 항목이 아니면 -1)
+    function pinRank(name) {
+        return WEEKLY_PINNED.indexOf(shortName(name));
+    }
+
     // 월드당 1회 항목 (줄임말 기준): 서버에서 한 캐릭터만 하면 완료 → 게이지 0/1 또는 1/1
     // (익몬은 월드당 2회 → XMPARK_LIMIT, 아케인 심볼 지역은 아래 ARCANE_WEEKLY로 묶음)
     const WORLD_ONCE = ['유니온코인', '유니온코인(PC)'];
@@ -137,7 +145,7 @@
         bossRank, BOSS_DDAY_RED, BOSS_FLAT_MAX,
         MPARK_MAX, isMpark,
         EPIC_LIMIT, isEpic, XMPARK_LIMIT, isXmpark, shortName, isWorldOnce,
-        ARCANE_WEEKLY, ARCANE_PARTS, arcanePart,
+        ARCANE_WEEKLY, ARCANE_PARTS, arcanePart, pinRank,
         dailyQuestName,
     };
 })();

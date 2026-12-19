@@ -854,6 +854,11 @@
     gap: 2px;
 }
 
+/* 맨 위 고정 항목: 자리만 맞추고 손잡이 · 버튼 숨김 */
+.ord-btns.is-pinned > * {
+    visibility: hidden;
+}
+
 .ord-btn {
     width: 22px;
     height: 22px;

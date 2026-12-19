@@ -3,6 +3,7 @@
  * 게이지: 계정 박스(에픽 던전, 전체 서버 주 3회) + 서버 박스마다 항목별 게이지
  * 아케인 심볼 지역(여로 · 츄츄 · 레헬른 · 아르카나 · 모라스 · 에스페라)은 '아케인 심볼 주간퀘' 한 줄로 묶음
  * 편집: 서버 박스마다 [편집] 버튼, 서버별로 따로 편집·저장·초기화
+ *  - 익몬 · 수로 · 플래그는 항상 맨 위에 이 순서로 고정 (BoardRules.pinRank), 순서 편집은 나머지만
  *  - 메뉴 순서: 서버별 (저장: { 서버: [항목 이름...] }), ▲▼ 버튼 또는 ⠿ 끌어 놓기
  *    이전 버전의 서버 공통 순서(배열)는 서버별 순서가 없을 때 기본값으로 사용
  *  - 에픽 던전 표시 여부·담당 캐릭터: 서버별 (저장: { '서버|던전명': { hidden, ocid } })
@@ -59,8 +60,14 @@
             const old = (r.sources || []).map((n) => order.indexOf(n)).filter((x) => x >= 0);
             return old.length ? Math.min(...old) : order.length + i;
         };
-        return rows.map((r, i) => ({ r, p: pos(r, i) })).sort((a, b) => a.p - b.p).map((x) => x.r);
+        // 고정 항목은 고정 순위대로 맨 위, 나머지는 저장 순서
+        const rank = (r) => { const k = R.pinRank(r.name); return k >= 0 ? k : Infinity; };
+        return rows.map((r, i) => ({ r, k: rank(r), p: pos(r, i) }))
+            .sort((a, b) => (a.k - b.k) || (a.p - b.p))
+            .map((x) => x.r);
     }
+
+    const isPinned = (r) => R.pinRank(r.name) >= 0;
 
     // 지금 화면에 없는 항목의 기존 순서도 보존해서 저장
     function saveOrder(world, names) {
@@ -208,7 +215,7 @@
                 const children = r.members.map((n) => [esc(n), 'is-item', r.cleared.includes(n) ? 1 : 0, 1, '', { name: n }]);
                 return [esc(R.shortName(r.name)), 'is-item', r.cleared.length, r.members.length, '', { name: r.name, children }];
             });
-            if (xm !== null && !xmShown) list.push(xmGauge('익스트림 몬스터파크'));
+            if (xm !== null && !xmShown) list.unshift(xmGauge('익스트림 몬스터파크'));   // 익몬은 맨 위 고정
             return list;
         }
 
@@ -224,7 +231,7 @@
                 const all = applyOrder(g.world, rowsOf(g.entries)).map((r) => Object.assign(r, { key: epicKey(g.world, r.name) }));
                 const rows = isEditing(g.world) ? all : all.filter((r) => !isHidden(g.world, r));
                 worlds.set(g.world, { all, rows, counted: rows.filter((r) => !isHidden(g.world, r)), entries: g.entries, xm: xmparkCount(g.entries) });
-                currentNames.set(g.world, rows.map((r) => r.name));
+                currentNames.set(g.world, rows.filter((r) => !isPinned(r)).map((r) => r.name));   // 고정 항목은 순서 편집에서 제외
             });
             const values = Array.from(worlds.values());
             const counted = [].concat(...values.map((v) => v.counted));
@@ -245,7 +252,16 @@
         }
 
         // ── 그리기 ──
+        // 고정 항목: 자리만 차지하고 손잡이 숨김 · 버튼 비활성 (줄 맞춤용)
         function orderBtnsHtml(world, r, i, total) {
+            if (isPinned(r)) {
+                return `
+                <span class="ord-btns is-pinned" title="맨 위 고정">
+                    <span class="ord-handle" aria-hidden="true">⠿</span>
+                    <button type="button" class="ord-btn" disabled aria-label="${esc(r.name)} 맨 위 고정">▲</button>
+                    <button type="button" class="ord-btn" disabled aria-label="${esc(r.name)} 맨 위 고정">▼</button>
+                </span>`;
+            }
             const attrs = `data-world="${esc(world)}" data-name="${esc(r.name)}"`;
             return `
                 <span class="ord-btns">
@@ -326,8 +342,10 @@
             const extra = r.epic
                 ? (editing ? epicEditHtml(r, owned, g.entries) : epicOwnerHtml(owned, entries))
                 : '';
+            // 끌기 대상(data-name)은 고정 항목 제외
+            const movable = editing && !isPinned(r);
             return `
-                <li class="sb-agg-item${rowDone ? ' is-done' : ''}${setting.hidden ? ' is-hidden' : ''}"${editing ? ` data-world="${esc(g.world)}" data-name="${esc(r.name)}"` : ''}>
+                <li class="sb-agg-item${rowDone ? ' is-done' : ''}${setting.hidden ? ' is-hidden' : ''}"${movable ? ` data-world="${esc(g.world)}" data-name="${esc(r.name)}"` : ''}>
                     ${editing ? orderBtnsHtml(g.world, r, idx, total) : ''}
                     <span class="sb-mark icon ${rowDone ? 'icon-square-check' : 'icon-square'}" aria-hidden="true"></span>
                     ${nameHtml(r.name)}
@@ -350,7 +368,7 @@
 
         function html(model, entries) {
             const editNote = `<p class="sb-agg-note ep-note">
-                    ⠿를 끌어 놓거나 ▲▼로 메뉴 순서(게이지 순서)를 바꾸고, 에픽 던전의 표시 여부와 담당 캐릭터를 지정할 수 있습니다. 이 서버에만 적용됩니다.
+                    ⠿를 끌어 놓거나 ▲▼로 메뉴 순서(게이지 순서)를 바꾸고 (익몬 · 수로 · 플래그는 맨 위 고정), 에픽 던전의 표시 여부와 담당 캐릭터를 지정할 수 있습니다. 이 서버에만 적용됩니다.
                 </p>`;
             const boxes = BoardUI.worldBoxes(entries, (g) => {
                 const { rows } = model.worlds.get(g.world) || { rows: [] };
@@ -358,8 +376,10 @@
                     const loading = g.entries.some((e) => e.st.status === 'loading');
                     return `<p class="empty">${loading ? '불러오는 중…' : '표시할 항목이 없습니다.'}</p>`;
                 }
+                // ▲▼ 비활성 판단: 고정 항목을 뺀 순서 기준
+                const movable = rows.filter((r) => !isPinned(r));
                 return (isEditing(g.world) ? editNote : '')
-                    + `<ul class="sb-agg">${rows.map((r, idx) => rowHtml(model, entries, g, r, idx, rows.length)).join('')}</ul>`;
+                    + `<ul class="sb-agg">${rows.map((r) => rowHtml(model, entries, g, r, movable.indexOf(r), movable.length)).join('')}</ul>`;
             }, { actions: worldActionsHtml, editing: (g) => isEditing(g.world) });
             const note = model.pending ? `<p class="sb-agg-note">불러오는 중인 캐릭터 ${model.pending}명 (표시가 늘어날 수 있음)</p>` : '';
             return BoardUI.sectionHtml({
