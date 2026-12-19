@@ -408,7 +408,7 @@
                 <div class="card-head"><h2>붙여넣기</h2></div>
                 <p class="set-desc">
                     환산 효율·보스컷 페이지에서 [전체 보기]를 누른 뒤 Ctrl+A → Ctrl+C로 전체 복사해 아래에 붙여넣고 [불러오기]를 누르세요.<br>
-                    보스 순서표(${BcPaste.count}개)대로 배율을 읽고, 데스티니 · 유챔 항목은 건너뜁니다. 같은 캐릭터면 배율만 갱신합니다.
+                    보스 수로 순서표(${BcPaste.counts})를 골라 배율을 읽고, 데스티니 · 유챔 항목은 건너뜁니다. 같은 캐릭터면 배율만 갱신합니다.
                 </p>
                 <textarea class="paste-input" id="pasteInput" placeholder="여기에 붙여넣기 (Ctrl+V)"></textarea>
                 <div class="set-row">

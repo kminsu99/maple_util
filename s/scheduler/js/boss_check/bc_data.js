@@ -113,6 +113,32 @@
         ['', '노말', '데미안'], // 60
     ];
 
+    // 챌린저스 월드 [전체 보기] 순서: 위 순서에서 구분 항목(데스티니 · 유챔)을 빼고, 챌린저스 전용 보스를 끼워 넣음
+    //  [난이도, 보스, 바로 앞 보스 난이도, 바로 앞 보스] → 앞 보스 바로 뒤에 들어감
+    //  환산 챌린저스 보스 목록이 바뀌면 이 표를 고침 (결과: data/scouter_boss_order_challengers.txt)
+    const CHALLENGERS_EXTRA = [
+        ['익스트림', '힐데', '익스트림', '스우'],   // 익스 스우 ~ 노말 대적자 사이
+        ['하드', '힐데', '노말', '칼로스'],         // 노말 칼로스 ~ 이지 벨로나 사이
+        ['노말', '힐데', '노말', '세렌'],           // 노말 세렌 ~ 하드 진힐라 사이
+        ['노말', '메이린', '노말', '윌'],           // 노말 윌 ~ 이지 윌 사이
+    ];
+
+    const SCOUTER_ORDER_CHALLENGERS = (() => {
+        const list = SCOUTER_ORDER.filter(([kind]) => !kind);
+        CHALLENGERS_EXTRA.forEach(([difficulty, name, afterDifficulty, afterName]) => {
+            const i = list.findIndex(([, d, n]) => d === afterDifficulty && n === afterName);
+            if (i < 0) throw new Error(`챌린저스 보스 순서: 기준 보스(${afterDifficulty} ${afterName})가 순서표에 없습니다.`);
+            list.splice(i + 1, 0, ['', difficulty, name]);
+        });
+        return list;
+    })();
+
+    // 붙여넣기 보스 수로 고르는 순서표 (위에서부터 먼저 맞는 것)
+    const SCOUTER_ORDERS = [
+        { label: '일반 월드', order: SCOUTER_ORDER },
+        { label: '챌린저스', order: SCOUTER_ORDER_CHALLENGERS },
+    ];
+
     // 어려운 순서 (내 배율 목록 정렬)
     const DIFFICULTY_ORDER = ['익스트림', '카오스', '하드', '노멀', '노말', '이지'];
 
@@ -195,6 +221,6 @@
     ]);
 
     window.BcData = Object.freeze({
-        GROUP_COLORS, LIMITS, CYCLES, BOSS_ORDER, SCOUTER_ORDER, DIFFICULTY_ORDER, BUFF_DIR, BUFFS, BOSS_MAPPING,
+        GROUP_COLORS, LIMITS, CYCLES, BOSS_ORDER, SCOUTER_ORDER, SCOUTER_ORDERS, DIFFICULTY_ORDER, BUFF_DIR, BUFFS, BOSS_MAPPING,
     });
 })();
