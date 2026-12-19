@@ -4,7 +4,8 @@
  *  - 표시 항목(보스 한 줄 또는 묶음)마다 tbody 하나: 끌기 단위, 묶음은 머리 줄 + 보스 줄
  * 의존: util.js, difficulty.js, api_sync.js, boss_check/bc_data.js, bc_boss_key.js, bc_store.js, bc_group.js, bc_estimate.js
  *
- * ctx = { state, view, live, picks, picking }
+ * ctx = { state, view, live, picks, picking, adding, addables }
+ *  - adding: 캐릭터 추가 목록을 펼쳤으면 true, addables(): 추가할 수 있는 스케줄러 등록 캐릭터 [{ ocid, name, world, level }]
  *  - live: BcLive.create 결과, picks(프로파일 이름) → 묶기 선택한 행 키 Set
  *  - picking(프로파일 이름) → 묶기 중이면 true (아니면 묶기 칸 숨김)
  *  - clearedOpen(프로파일 이름) → 클리어한 보스 목록을 펼쳤으면 true (기본 접힘)
@@ -19,7 +20,7 @@
     const badge = (difficulty) => Difficulty.badge(difficulty);
     const join = (list, fn) => list.map(fn).join('');
 
-    /* ── 메뉴: [전체 요약] [프로파일 탭들] ······ [붙여넣기] [백업] [설정] [갱신(아래 마지막 갱신 시각)] ── */
+    /* ── 메뉴: [전체 요약] [프로파일 탭들] [+ 추가] ······ [붙여넣기] [백업] [설정] [갱신(아래 마지막 갱신 시각)] ── */
 
     function menuHtml(ctx) {
         const { state, view, live } = ctx;
@@ -30,6 +31,7 @@
             btn(view === 'profile' && name === state.activeProfile, `data-act="tab" data-name="${esc(name)}"`, esc(name)));
         return viewBtn('summary', '전체 요약')
             + `<div class="bc-tabs">${tabs}</div>`
+            + addCharHtml(ctx)
             + '<span class="menu-sep"></span>'
             + viewBtn('paste', '붙여넣기', ' is-primary')
             + viewBtn('backup', '백업')
@@ -40,6 +42,21 @@
             + btn(false, `data-act="refresh"${live.isLoading() ? ' disabled' : ''}`, live.isLoading() ? '갱신 중…' : '갱신')
             + `<small class="refresh-at">${ApiSync.lastAt() ? Util.fmtDateTime(ApiSync.lastAt()) : '갱신 기록 없음'}</small>`
             + '</div>';
+    }
+
+    // [+ 추가]: 스케줄러 등록 캐릭터 중 프로파일이 없는 캐릭터 목록 → 누르면 빈 프로파일 추가
+    function addCharHtml(ctx) {
+        const btn = `<button type="button" class="top-btn" data-act="add-open" aria-expanded="${ctx.adding}">+ 추가</button>`;
+        if (!ctx.adding) return `<div class="bc-add">${btn}</div>`;
+        const list = ctx.addables();
+        const body = list.length
+            ? `<ul>${join(list, (c) => `
+                <li><button type="button" data-act="add-char" data-ocid="${esc(c.ocid)}">
+                    <span class="add-name">${esc(c.name)}</span>
+                    <span class="muted">${c.level ? `Lv.${c.level} · ` : ''}${esc(c.world)}</span>
+                </button></li>`)}</ul>`
+            : '<p class="muted">추가할 캐릭터가 없습니다. 스케줄러에서 캐릭터를 등록하고 갱신하면 여기에 나옵니다.</p>';
+        return `<div class="bc-add">${btn}<div class="add-pop"><div class="add-pop-head">스케줄러 등록 캐릭터</div>${body}</div></div>`;
     }
 
     /* ── 프로파일 머리 (캐릭 정보 + 이름 변경 · 삭제) ── */

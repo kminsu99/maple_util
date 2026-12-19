@@ -45,11 +45,13 @@
     // 편집 중인 묶음 '프로파일 이름|묶음 id' (저장 안 함)
     const editSet = new Set();
     const editingGroup = (name, gid) => editSet.has(`${name}|${gid}`);
+    // 메뉴 [+ 추가] 목록을 펼쳤는지 (저장 안 함)
+    let adding = false;
 
     function render() {
         if (view === 'profile' && !state.profiles[state.activeProfile]) view = 'summary';
         if (!BcView.VIEWS[view]) view = 'summary';
-        const ctx = { state, view, live, picks, picking, clearedOpen, editingGroup };
+        const ctx = { state, view, live, picks, picking, clearedOpen, editingGroup, adding, addables };
         $menu.innerHTML = BcView.menuHtml(ctx);
         destroySortables();
         $view.innerHTML = BcView.VIEWS[view](ctx);
@@ -339,6 +341,27 @@
 
     /* ════════════════ 프로파일 관리 ════════════════ */
 
+    // 메뉴 [+ 추가] 목록: 스케줄러 등록 캐릭터 중 프로파일이 아직 없는 캐릭터
+    const addables = () => ApiSync.registeredChars().filter((c) => !findProfileKey(c.name));
+
+    function setAdding(on) {
+        adding = on;
+        render();
+    }
+
+    // 빈 프로파일 추가 (배율 없음, 보스 스케줄은 [갱신] 또는 저장된 응답으로 표시)
+    function addCharacter(el) {
+        const c = addables().find((x) => x.ocid === el.dataset.ocid);
+        adding = false;
+        if (!c) {
+            render();
+            return;
+        }
+        state.profiles[c.name] = Object.assign(newProfile({ level: c.level, name: c.name, job: c.job }, {}), { ocid: c.ocid });
+        openProfile(c.name);
+        toast(`${c.name} 프로파일을 추가했습니다 (배율은 붙여넣기로 불러오기)`);
+    }
+
     function renameProfile(p) {
         if (!p) return;
         const input = prompt('새 프로파일 이름', p.name);
@@ -432,6 +455,8 @@
     // 클릭 동작: data-act → (el) => void  (메뉴 · 화면 공용)
     const CLICK = {
         tab: (el) => openProfile(el.dataset.name),
+        'add-open': () => setAdding(!adding),
+        'add-char': addCharacter,
         view: (el) => showView(el.dataset.view),
         refresh: () => live.loadAll(),
         rename: (el) => renameProfile(profileOf(el)),
@@ -563,6 +588,7 @@
     // 바깥 클릭: 내 배율 목록 닫기
     document.addEventListener('click', (e) => {
         if (!e.target.closest('.rate-pop, [data-act="detail"]')) closeRatePops(null);
+        if (adding && !e.target.closest('.bc-add')) setAdding(false);
     });
 
     $backupInput.addEventListener('change', () => {

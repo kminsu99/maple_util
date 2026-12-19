@@ -118,5 +118,23 @@
         if (changed) Store.save(BOSS_STATE, state);
     }
 
-    window.ApiSync = Object.freeze({ lastAt, stamp, isFresh, shouldAuto, slimBoss, syncBoard, syncBoss });
+    // 스케줄러 등록 캐릭터 (등록 순서): [{ ocid, name, world, level, job }]
+    //  저장된 응답(board_api_cache)에서 읽음, 응답이 아직 없는 캐릭터는 뺌 (API 호출 없음)
+    function registeredChars() {
+        const saved = Store.load(REG_KEY, []);
+        const ids = Array.isArray(saved) ? saved : [];
+        const c = Store.load(BOARD_CACHE, null);
+        const data = isObject(c) && isObject(c.data) ? c.data : {};
+        return ids
+            .filter((id) => isObject(data[id]) && data[id].character_name)
+            .map((id) => ({
+                ocid: id,
+                name: data[id].character_name,
+                world: data[id].world_name || '',
+                level: Number(data[id].character_level) || null,
+                job: data[id].character_class || '',
+            }));
+    }
+
+    window.ApiSync = Object.freeze({ lastAt, stamp, isFresh, shouldAuto, slimBoss, syncBoard, syncBoss, registeredChars });
 })();
