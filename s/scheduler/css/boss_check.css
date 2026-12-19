@@ -23,15 +23,29 @@
     gap: 6px;
 }
 
-/* 메뉴 [(+) 추가] (circle-plus.svg 아이콘): 스케줄러 등록 캐릭터 목록 (누르면 빈 프로파일 추가) */
+/* 메뉴 [(+)] 캐릭터 추가 (circle-plus.svg 아이콘만): 스케줄러 등록 캐릭터 목록 (누르면 빈 프로파일 추가) */
 .bc-add {
     position: relative;
 }
 
-.bc-add > .top-btn {
+.add-btn {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    justify-content: center;
+    padding: 6px;
+    background: none;
+    border: none;
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 1.4rem;
+    cursor: pointer;
+    transition: color 0.15s;
+}
+
+.add-btn:hover,
+.add-btn:focus-visible,
+.add-btn[aria-expanded="true"] {
+    color: var(--accent);
 }
 
 .add-pop {

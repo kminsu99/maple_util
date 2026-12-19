@@ -20,7 +20,7 @@
     const badge = (difficulty) => Difficulty.badge(difficulty);
     const join = (list, fn) => list.map(fn).join('');
 
-    /* ── 메뉴: [전체 요약] [프로파일 탭들] [(+) 추가] ······ [붙여넣기] [백업] [설정] [갱신(아래 마지막 갱신 시각)] ── */
+    /* ── 메뉴: [전체 요약] [프로파일 탭들] [(+)] ······ [붙여넣기] [백업] [설정] [갱신(아래 마지막 갱신 시각)] ── */
 
     function menuHtml(ctx) {
         const { state, view, live } = ctx;
@@ -44,9 +44,9 @@
             + '</div>';
     }
 
-    // [(+) 추가] (base/img/circle-plus.svg 아이콘): 스케줄러 등록 캐릭터 중 프로파일이 없는 캐릭터 목록 → 누르면 빈 프로파일 추가
+    // [(+)] 캐릭터 추가 (base/img/circle-plus.svg 아이콘만): 스케줄러 등록 캐릭터 중 프로파일이 없는 캐릭터 목록 → 누르면 빈 프로파일 추가
     function addCharHtml(ctx) {
-        const btn = `<button type="button" class="top-btn" data-act="add-open" aria-expanded="${ctx.adding}"><span class="icon icon-plus" aria-hidden="true"></span>추가</button>`;
+        const btn = `<button type="button" class="add-btn" data-act="add-open" aria-expanded="${ctx.adding}" aria-label="캐릭터 추가" title="캐릭터 추가"><span class="icon icon-plus" aria-hidden="true"></span></button>`;
         if (!ctx.adding) return `<div class="bc-add">${btn}</div>`;
         const list = ctx.addables();
         const body = list.length
