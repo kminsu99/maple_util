@@ -29,12 +29,14 @@
         '카링',
         '감시자 칼로스',
         '선택받은 세렌',
+        '힐데',
         '검은 마법사',
         '듄켈',
         '진 힐라',
         '루시드',
         '더스크',
         '윌',
+        '메이린',
         '가디언 엔젤 슬라임',
         '데미안',
         '스우',
@@ -114,20 +116,23 @@
     ];
 
     // 챌린저스 월드 [전체 보기] 순서: 위 순서에서 구분 항목(데스티니 · 유챔)을 빼고, 챌린저스 전용 보스를 끼워 넣음
-    //  [난이도, 보스, 바로 앞 보스 난이도, 바로 앞 보스] → 앞 보스 바로 뒤에 들어감
-    //  환산 챌린저스 보스 목록이 바뀌면 이 표를 고침 (결과: data/scouter_boss_order_challengers.txt)
+    //  [난이도, 보스, 앞 보스 난이도, 앞 보스, 뒤 보스 난이도, 뒤 보스] → 앞 보스 바로 뒤에 들어감 (뒤 보스는 검증용)
+    //  환산 챌린저스 보스 목록이 바뀌면 이 표를 고침 (기준: rules/챌린저스 보스 추가.txt, 결과: data/scouter_boss_order_challengers.txt)
     const CHALLENGERS_EXTRA = [
-        ['익스트림', '힐데', '익스트림', '스우'],   // 익스 스우 ~ 노말 대적자 사이
-        ['하드', '힐데', '노말', '칼로스'],         // 노말 칼로스 ~ 이지 벨로나 사이
-        ['노말', '힐데', '노말', '세렌'],           // 노말 세렌 ~ 하드 진힐라 사이
-        ['노말', '메이린', '노말', '윌'],           // 노말 윌 ~ 이지 윌 사이
+        ['익스트림', '힐데', '익스트림', '스우', '노말', '대적자'],
+        ['하드', '힐데', '노말', '칼로스', '이지', '벨로나'],
+        ['노말', '힐데', '노말', '세렌', '하드', '진힐라'],
+        ['노말', '메이린', '노말', '윌', '이지', '윌'],
     ];
 
     const SCOUTER_ORDER_CHALLENGERS = (() => {
         const list = SCOUTER_ORDER.filter(([kind]) => !kind);
-        CHALLENGERS_EXTRA.forEach(([difficulty, name, afterDifficulty, afterName]) => {
-            const i = list.findIndex(([, d, n]) => d === afterDifficulty && n === afterName);
-            if (i < 0) throw new Error(`챌린저스 보스 순서: 기준 보스(${afterDifficulty} ${afterName})가 순서표에 없습니다.`);
+        CHALLENGERS_EXTRA.forEach(([difficulty, name, prevDifficulty, prevName, nextDifficulty, nextName]) => {
+            const i = list.findIndex(([, d, n]) => d === prevDifficulty && n === prevName);
+            const next = list[i + 1] || [];
+            if (i < 0 || next[1] !== nextDifficulty || next[2] !== nextName) {
+                throw new Error(`챌린저스 보스 순서: ${difficulty} ${name} 자리(${prevDifficulty} ${prevName} ~ ${nextDifficulty} ${nextName})가 순서표에 없습니다.`);
+            }
             list.splice(i + 1, 0, ['', difficulty, name]);
         });
         return list;
