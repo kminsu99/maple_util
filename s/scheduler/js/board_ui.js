@@ -20,6 +20,9 @@
         return groups.sort((a, b) => (a.world ? 0 : 1) - (b.world ? 0 : 1));
     }
 
+    // [임시] 챌린저스 서버 박스: 홀로그램 테두리 (css/holo_challengers.css, 되돌릴 때 이 함수와 사용처 삭제)
+    const challengersClass = (world) => (/^챌린저스/.test(String(world || '').trim()) ? ' is-challengers' : '');
+
     // 서버별 색 테두리 박스, inner(g): 박스 안 HTML
     // 서버 아이콘은 섹션 위쪽 게이지 박스에만 표시하고 여기서는 이름만
     // opts.actions(g): 머리 오른쪽 버튼 HTML, opts.editing(g): 편집 중 표시(강조 테두리)
@@ -29,7 +32,7 @@
             const color = g.world ? Util.worldColor(g.world) : 'var(--border)';
             const actions = o.actions ? o.actions(g) : '';
             return `
-                <div class="world-box${o.editing && o.editing(g) ? ' is-editing' : ''}" style="--world-color:${color}">
+                <div class="world-box${o.editing && o.editing(g) ? ' is-editing' : ''}${challengersClass(g.world)}" style="--world-color:${color}">
                     <div class="world-box-head">
                         <strong>${Util.worldLabel(g.world, g.world ? '' : '월드 확인 중', { noIcon: true })}</strong>
                         <span>${g.entries.length}명</span>
@@ -117,7 +120,7 @@
             const color = g.account ? 'var(--accent)' : (g.world ? Util.worldColor(g.world) : 'var(--border)');
             const head = g.account ? Util.worldLabel('', '계정 공유') : Util.worldLabel(g.world, g.world ? '' : '월드 확인 중');
             return `
-                <div class="gauge-world${g.account ? ' is-account' : ''}${g.kind ? ' gw-' + g.kind : ''}" style="--world-color:${color}">
+                <div class="gauge-world${g.account ? ' is-account' : ''}${g.kind ? ' gw-' + g.kind : ''}${g.account ? '' : challengersClass(g.world)}" style="--world-color:${color}">
                     <div class="gauge-world-head">${head}</div>
                     ${gaugesHtml(g.list)}
                 </div>`;

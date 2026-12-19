@@ -1,0 +1,26 @@
+/* ── [임시] 챌린저스 서버 박스 테두리를 홀로그램 색감으로 ──
+ * 대상: 서버 이름이 '챌린저스'로 시작하는 서버 박스(.world-box) · 게이지 서버 박스(.gauge-world)
+ *  - board_ui.js가 is-challengers 클래스를 붙임, 색은 base/css/holo.css의 --holo-gradient
+ *  - 기존 배경(서버색 5%)은 그대로 두고, ::before 테두리 고리만 그라데이션 (mask로 가운데를 뚫음)
+ *  - 편집 중인 서버 박스는 기존 강조 테두리(--accent) 유지
+ * 되돌리기: 이 파일 · index.html의 holo.css · holo_challengers.css 링크 · board_ui.js의 is-challengers 줄을 지움 (커밋 하나라 git revert로도 가능)
+ */
+.world-box.is-challengers:not(.is-editing),
+.gauge-world.is-challengers {
+    position: relative;
+    border-color: transparent;
+}
+
+.world-box.is-challengers:not(.is-editing)::before,
+.gauge-world.is-challengers::before {
+    content: '';
+    position: absolute;
+    inset: -1px;   /* 투명해진 1px 테두리 자리까지 덮음 */
+    padding: 1px;  /* 테두리 두께 */
+    border-radius: inherit;
+    background: var(--holo-gradient);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+}
