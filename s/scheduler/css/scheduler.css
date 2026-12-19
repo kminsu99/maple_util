@@ -6,6 +6,19 @@
     gap: 20px;
 }
 
+/* 헤더 맨 왼쪽 시즌 로고 (원본 985 × 290) */
+.season-logo {
+    display: block;
+    width: auto;
+    height: 40px;
+    flex: none;
+}
+
+/* 라이트 테마: 흰 로고가 밝은 배경에 묻히지 않게 그림자 */
+:root[data-theme="light"] .season-logo {
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.7)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+}
+
 /* 본문 상단 오른쪽 버튼 (캐릭터 등록/해제) */
 .top-actions {
     display: flex;
