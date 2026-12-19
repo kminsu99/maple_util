@@ -1,0 +1,110 @@
+/* ── 홀로그램(무지개빛) 색감 템플릿 ──
+ * 메이플스토리 26년 겨울 셀렉션 쇼케이스 'SELECTION' 타이틀 이미지에서 뽑은 색
+ *  (시안 · 민트 · 크림 옐로 · 핑크 퍼플 · 라벤더 · 블루가 섞인 파스텔 홀로그램)
+ * 쓰는 법: 페이지에서 base.css · dark.css · light.css 다음에 불러오고, 원하는 요소에 클래스를 붙인다.
+ *  - .holo-text    글자에 그라데이션
+ *  - .holo-bg      배경을 그라데이션으로 (위에 올리는 글자는 어두운 색)
+ *  - .holo-border  테두리만 그라데이션 (안쪽 배경은 --holo-inner, 기본 var(--surface))
+ *  - .holo-soft    위 클래스와 같이 쓰면 흰빛이 섞인 부드러운 파스텔 (원본 이미지 느낌)
+ *  - .holo-flow    위 클래스와 같이 쓰면 색이 천천히 흐름 (동작 줄이기 설정이면 멈춤)
+ * 색을 바꾸려면 --holo-1 ~ --holo-7만 고친다 (요소마다 style="--holo-1: ..."로 덮어쓰기도 가능).
+ */
+:root {
+    /* 진한 색 (원본 이미지의 채도 높은 부분) */
+    --holo-1: #57f5cc;   /* 민트 */
+    --holo-2: #23c6fb;   /* 하늘 · 시안 */
+    --holo-3: #566afb;   /* 인디고 */
+    --holo-4: #b685f8;   /* 라벤더 */
+    --holo-5: #e180f9;   /* 핑크 퍼플 */
+    --holo-6: #faeb98;   /* 크림 옐로 */
+    --holo-7: #7df5e4;   /* 연한 민트 */
+    /* 부드러운 버전에 섞는 흰빛 (원본 바탕 평균색) */
+    --holo-white: #edefef;
+    --holo-angle: 100deg;
+    --holo-flow-time: 8s;
+
+    /* 색 순서 한 바퀴 (처음 색으로 끝나서 이어 붙여도 끊기지 않음) */
+    --holo-stops: var(--holo-1), var(--holo-2), var(--holo-3), var(--holo-4),
+        var(--holo-5), var(--holo-6), var(--holo-7), var(--holo-1);
+    --holo-soft-stops: var(--holo-1), var(--holo-white), var(--holo-2), var(--holo-4),
+        var(--holo-white), var(--holo-5), var(--holo-6), var(--holo-white), var(--holo-1);
+
+    /* 기본: 한 바퀴 / 흐름: 두 바퀴를 200% 크기로 깔고 한 바퀴만큼 밀어서 반복 */
+    --holo-gradient: linear-gradient(var(--holo-angle), var(--holo-stops));
+    --holo-gradient-soft: linear-gradient(var(--holo-angle), var(--holo-soft-stops));
+    --holo-gradient-x2: linear-gradient(var(--holo-angle), var(--holo-stops), var(--holo-stops));
+    --holo-gradient-soft-x2: linear-gradient(var(--holo-angle), var(--holo-soft-stops), var(--holo-soft-stops));
+}
+
+/* ── 그라데이션 고르기: --holo-fill (진한/부드러운 × 기본/흐름) ── */
+.holo-text,
+.holo-bg,
+.holo-border {
+    --holo-fill: var(--holo-gradient);
+    --holo-size: 100% 100%;
+}
+
+.holo-soft {
+    --holo-fill: var(--holo-gradient-soft);
+}
+
+.holo-flow {
+    --holo-fill: var(--holo-gradient-x2);
+    --holo-size: 200% 100%;
+}
+
+.holo-soft.holo-flow {
+    --holo-fill: var(--holo-gradient-soft-x2);
+}
+
+/* 글자 */
+.holo-text {
+    background-image: var(--holo-fill);
+    background-size: var(--holo-size);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* 배경 */
+.holo-bg {
+    background-image: var(--holo-fill);
+    background-size: var(--holo-size);
+    color: #1a1a2e;
+}
+
+/* 테두리: 안쪽은 --holo-inner로 채우고 바깥 테두리만 그라데이션 */
+.holo-border {
+    border: 2px solid transparent;
+    background-image:
+        linear-gradient(var(--holo-inner, var(--surface)), var(--holo-inner, var(--surface))),
+        var(--holo-fill);
+    background-origin: padding-box, border-box;
+    background-clip: padding-box, border-box;
+    background-size: 100% 100%, var(--holo-size);
+}
+
+/* 흐름 애니메이션: 글자 · 배경은 레이어 1개, 테두리는 2개(안쪽 채움 + 그라데이션)라 따로 */
+.holo-flow {
+    animation: holo-flow var(--holo-flow-time) linear infinite;
+}
+
+.holo-flow.holo-border {
+    animation-name: holo-flow-border;
+}
+
+@keyframes holo-flow {
+    from { background-position: 0% 50%; }
+    to { background-position: 100% 50%; }
+}
+
+@keyframes holo-flow-border {
+    from { background-position: 0% 50%, 0% 50%; }
+    to { background-position: 0% 50%, 100% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .holo-flow {
+        animation: none;
+    }
+}
