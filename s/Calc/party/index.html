@@ -129,6 +129,11 @@
     <script>
         Theme.mount(document.getElementById('btnTheme'));
 
+        // 금액 칸(type=number): 키보드 ↑ · ↓로 값이 바뀌지 않게 (단일 · 다중 분배 공통)
+        document.addEventListener('keydown', (e) => {
+            if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.matches('input[type="number"]')) e.preventDefault();
+        });
+
         let nextId = 0;
         let memberData = []; // [{id, otherServer, mvp}]
 
