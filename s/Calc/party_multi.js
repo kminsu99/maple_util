@@ -557,6 +557,18 @@
         const isCheckbox = (el) => el.type === 'checkbox';
         peopleEl.addEventListener('input', (e) => { if (!isNameInput(e.target) && !isCheckbox(e.target)) render(); });
         peopleEl.addEventListener('change', (e) => { if (isCheckbox(e.target)) render(); });
+
+        // 아이템 칸: 키보드 ↑ · ↓ = 같은 파티원의 위 · 아래 아이템 같은 칸으로 포커스 이동 (값은 안 바뀜)
+        peopleEl.addEventListener('keydown', (e) => {
+            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+            const input = e.target.closest('.item-list .item-row > input');
+            if (!input) return;
+            e.preventDefault();
+            const row = input.closest('.item-row');
+            const next = e.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
+            const target = next && next.querySelector('.' + input.className.split(' ')[0]);
+            if (target) target.focus();
+        });
         // 이름 입력칸 공통: Enter = 확정, Esc = 취소 (둘 다 키보드 → refocus), 바깥 클릭 = 확정
         function bindInlineEdit(container, isInput, finish) {
             container.addEventListener('keydown', (e) => {
