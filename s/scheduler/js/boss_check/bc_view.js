@@ -102,7 +102,7 @@
     const digitInput = (cls, act, digits, value, label) =>
         `<input class="${cls}" type="text" inputmode="numeric" maxlength="${digits}" data-act="${act}" value="${value || ''}" aria-label="${label}">`;
 
-    // 시간 직접입력 칸: 'xx' = 분, 'xx:xx' · 'xxxx' = 분:초 (seconds = 저장된 초)
+    // 시간 직접입력 칸: 'xx' = 분, 'xx:xx' · 'xxx' · 'xxxx' = 분:초 (seconds = 저장된 초)
     //  평소엔 'xx분xx초'로 보이고, 누르면 data-edit 값('xx:xx')으로 바뀌어 입력 (boss_check.js focusin · focusout)
     const timeInput = (act, seconds, label) =>
         `<input class="add-input is-min${seconds ? ' has-value' : ''}" type="text" inputmode="numeric" maxlength="${LIMITS.MANUAL_TIME_CHARS}"
@@ -357,7 +357,7 @@
                                 <th colspan="${BUFFS.length}" class="dop-head">도핑메모</th>
                             </tr>
                             <tr>
-                                <th class="col-pick" title="묶을 보스 선택">묶기</th><th class="col-drag"></th><th class="col-clear">클리어</th><th>난이도</th><th class="col-boss">보스</th><th class="col-my">내 배율</th><th class="col-op"></th><th class="col-add">인원 × 배율</th><th class="col-op"></th><th>예상시간</th><th class="col-manual" title="입력하면 총 예상시간 · 남은 시간에 예상시간 대신 사용 (12 = 12분, 12:30 · 1230 = 12분 30초)">직접입력</th>
+                                <th class="col-pick" title="묶을 보스 선택">묶기</th><th class="col-drag"></th><th class="col-clear">클리어</th><th>난이도</th><th class="col-boss">보스</th><th class="col-my">내 배율</th><th class="col-op"></th><th class="col-add">인원 × 배율</th><th class="col-op"></th><th>예상시간</th><th class="col-manual" title="입력하면 총 예상시간 · 남은 시간에 예상시간 대신 사용 (12 = 12분, 130 = 1분 30초, 12:30 · 1230 = 12분 30초)">직접입력</th>
                                 ${buffHeadHtml()}
                             </tr>
                         </thead>

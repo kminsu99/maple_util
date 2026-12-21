@@ -45,12 +45,12 @@
     }
 
     // 시간 직접입력 칸 → 초: 'xx' = xx분, 'xx:xx' = xx분 xx초 (초는 0~59)
-    //  숫자만 3자리까지는 분('130' = 130분), 4~5자리면 뒤 2자리가 초: '1230' = 12분 30초
+    //  숫자만 2자리까지는 분('12' = 12분), 3~5자리면 뒤 2자리가 초: '130' = 1분 30초, '1230' = 12분 30초
     //  빈칸·0 = null, 형식이 틀리면 undefined (이전 값 유지)
     function parseManualTime(value) {
         const s = String(value ?? '').trim();
         if (s === '') return null;
-        const m = s.match(/^(\d{1,3})(?::(\d{1,2}))?$/) || s.match(/^(\d{1,3})(\d{2})$/);
+        const m = s.match(/^(\d{1,3}):(\d{1,2})$/) || s.match(/^(\d{1,2})$/) || s.match(/^(\d{1,3})(\d{2})$/);
         if (!m) return undefined;
         const sec = m[2] === undefined ? 0 : parseInt(m[2], 10);
         if (sec > 59) return undefined;
