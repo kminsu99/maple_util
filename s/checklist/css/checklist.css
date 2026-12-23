@@ -219,17 +219,48 @@
     cursor: pointer;
 }
 
-.card-items label input {
+.card-items input[type="checkbox"] {
     --chk-on: var(--cc);
     margin-top: 3px;
 }
 
-.card-items label span {
+.item-text {
+    flex: 1 1 auto;
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
-.card-items input:checked + span {
+/* 숫자형: 체크박스 자리에 완료 표시 (누를 수 없음), 오른쪽에 입력칸 / 최대치 */
+.count-mark {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 3px;
+    background-color: var(--muted);
+    -webkit-mask: url(../../../base/img/square.svg) center / contain no-repeat;
+    mask: url(../../../base/img/square.svg) center / contain no-repeat;
+}
+
+.is-done .count-mark {
+    background-color: var(--cc);
+    -webkit-mask-image: url(../../../base/img/square-check.svg);
+    mask-image: url(../../../base/img/square-check.svg);
+}
+
+.count-box {
+    flex: none;
+    color: var(--muted);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.count-input {
+    width: 58px;
+    padding: 1px 6px;
+    text-align: right;
+}
+
+.card-items .is-done .item-text {
     color: var(--muted);
     text-decoration: line-through;
 }
@@ -273,11 +304,27 @@
     padding: 2px;
 }
 
-.is-editing .card-items .cl-input {
+.is-editing .card-items [data-field="item"] {
     flex: 1 1 auto;
 }
 
-.is-editing .card-body .btn {
+.item-max {
+    flex: none;
+    align-items: center;
+    color: var(--muted);
+    font-size: 0.76rem;
+    white-space: nowrap;
+}
+
+.is-editing .card-items .item-max {
+    gap: 4px;
+    padding: 0;
+}
+
+.item-adds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
     margin: 4px 2px 14px;
 }
 

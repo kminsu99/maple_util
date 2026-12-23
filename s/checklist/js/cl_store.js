@@ -1,8 +1,10 @@
 /* ── 체크리스트: 저장 데이터 ──
  * localStorage 'maple_util_checklist'        = 보드 · 카드 · 항목 · 배치
- *   { version, activeBoard, boards: [{ id, name, cards: [{ id, type, title, color, reset, x, y, w, h, items: [{ id, text }] }] }] }
+ *   { version, activeBoard, boards: [{ id, name, cards: [{ id, type, title, color, reset, x, y, w, h, items: [항목] }] }] }
+ *   항목: 체크형 { id, type: 'check', text } / 숫자형 { id, type: 'count', text, max }
  * localStorage 'maple_util_checklist_checks' = 체크 상태 (배치와 따로 저장)
- *   { [카드 id]: { period: 체크한 주기, done: { [항목 id]: true } } }
+ *   { [카드 id]: { period: 체크한 주기, done: { [항목 id]: 체크형 true / 숫자형 입력한 수 } } }
+ *   숫자형은 입력한 수가 max 이상이면 완료
  * 초기화: period가 현재 주기(reset.js periodKey)와 다르면 그 카드의 체크를 비운다.
  */
 (function () {
@@ -20,19 +22,14 @@
         blue: { name: '파랑', css: 'var(--blue)' },
     };
 
-    // 초기화 주기: none 외에는 reset.js의 종류 이름
+    // 초기화 주기: 키는 reset.js의 종류 이름 (주간 = 수요일 24:00 = 목요일 00:00)
     const RESETS = {
-        none: '초기화 없음',
-        daily: '매일',
-        mon: '매주 월요일',
-        tue: '매주 화요일',
-        wed: '매주 수요일',
-        thu: '매주 목요일',
-        fri: '매주 금요일',
-        sat: '매주 토요일',
-        sun: '매주 일요일',
-        monthly: '매월 1일',
+        daily: { name: '일일', desc: '매일 00:00 (한국 시간)' },
+        thu: { name: '주간', desc: '매주 목요일 00:00 (한국 시간)' },
     };
+
+    const MAX_DIGITS = 6;   // 숫자형 입력 · 최대치 자릿수
+    const DEFAULT_MAX = 10;
 
     const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
     const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -43,16 +40,32 @@
         return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     }
 
-    const newItem = (t) => ({ id: newId(), text: t || '' });
+    // type: 'check' | 'count', max는 숫자형만
+    function newItem(type, max) {
+        const item = { id: newId(), type, text: '' };
+        if (type === 'count') item.max = max || DEFAULT_MAX;
+        return item;
+    }
 
     const newBoard = (name) => ({ id: newId(), name, cards: [] });
 
     function newCard(cards) {
         return {
-            id: newId(), type: 'list', title: '', color: 'gold', reset: 'none',
+            id: newId(), type: 'list', title: '', color: 'gold', reset: 'daily',
             ...ClLayout.freeSlot(cards, 4, 7),
-            items: [newItem()],
+            items: [],
         };
+    }
+
+    // 1 이상 정수, 아니면 fallback
+    function count(v, fallback) {
+        return Number.isInteger(v) && v >= 1 && v < 10 ** MAX_DIGITS ? v : fallback;
+    }
+
+    function normalizeItem(i, id) {
+        const item = { id, type: i.type === 'count' ? 'count' : 'check', text: text(i.text, 200) };
+        if (item.type === 'count') item.max = count(i.max, DEFAULT_MAX);
+        return item;
     }
 
     // 저장 데이터 · 백업 파일을 현재 구조로 맞춤 (version 올릴 때 이곳에 변환 추가)
@@ -70,10 +83,10 @@
                 type: 'list',
                 title: text(c.title, 60),
                 color: has(COLORS, c.color) ? c.color : 'gold',
-                reset: has(RESETS, c.reset) ? c.reset : 'none',
+                reset: has(RESETS, c.reset) ? c.reset : 'thu',   // 없어진 종류(초기화 없음 · 다른 요일 · 매월)는 주간으로
                 ...ClLayout.fit(c),
                 items: list(c.items)
-                    .map((i) => ({ id: id(i.id), text: text(i.text, 200) }))
+                    .map((i) => normalizeItem(i, id(i.id)))
                     .filter((i) => i.text.trim()),
             }));
             const rects = ClLayout.place(cards);
@@ -97,13 +110,17 @@
             const src = has(raw, c.id) ? raw[c.id] : null;
             if (!isObj(src) || !isObj(src.done)) return;
             const done = {};
-            c.items.forEach((i) => { if (has(src.done, i.id) && src.done[i.id] === true) done[i.id] = true; });
+            c.items.forEach((i) => {
+                const v = has(src.done, i.id) ? src.done[i.id] : null;
+                const ok = i.type === 'count' ? count(v, null) : v === true;
+                if (ok) done[i.id] = v;
+            });
             checks[c.id] = { period: text(src.period, 20), done };
         }));
         return checks;
     }
 
-    const periodOf = (card) => (card.reset === 'none' ? '' : Reset.periodKey(card.reset));
+    const periodOf = (card) => Reset.periodKey(card.reset);
 
     // 주기가 지난 카드의 체크를 비움. 비운 카드가 있으면 true
     function expire(state, checks) {
@@ -118,11 +135,18 @@
         return changed;
     }
 
-    const isDone = (checks, card, itemId) => !!(checks[card.id] && checks[card.id].done[itemId]);
+    // 저장된 값: 체크형 true, 숫자형 입력한 수, 없으면 null
+    const valueOf = (checks, card, item) => (checks[card.id] && checks[card.id].done[item.id]) || null;
 
-    function setDone(checks, card, itemId, on) {
+    function isDone(checks, card, item) {
+        const v = valueOf(checks, card, item);
+        return item.type === 'count' ? v !== null && v >= item.max : v === true;
+    }
+
+    // value가 비었으면(false · 0 · null) 지움
+    function setValue(checks, card, itemId, value) {
         const e = checks[card.id] = checks[card.id] || { period: periodOf(card), done: {} };
-        if (on) e.done[itemId] = true;
+        if (value) e.done[itemId] = value;
         else delete e.done[itemId];
     }
 
@@ -165,10 +189,10 @@
     }
 
     window.ClStore = {
-        KEY, CHECKS_KEY, COLORS, RESETS,
+        KEY, CHECKS_KEY, COLORS, RESETS, MAX_DIGITS,
         newItem, newBoard, newCard, load,
         saveState: (state) => write(KEY, state),
         saveChecks: (checks) => write(CHECKS_KEY, checks),
-        expire, isDone, setDone, setReset, toBackup, fromBackup,
+        expire, valueOf, isDone, setValue, setReset, toBackup, fromBackup,
     };
 })();

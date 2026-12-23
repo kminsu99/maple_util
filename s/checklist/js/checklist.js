@@ -1,5 +1,5 @@
 /* ── 체크리스트: 화면 · 이벤트 ──
- * 보기 모드: 체크만 가능 / 편집 모드: 보드 · 카드 · 항목 수정, 카드 이동 · 크기 조절
+ * 보기 모드: 체크 · 숫자 입력만 가능 / 편집 모드: 보드 · 카드 · 항목 수정, 카드 이동 · 크기 조절
  * 좁은 화면(900px 이하)은 CSS가 1열로 보여주고 이동 · 크기 손잡이를 숨김
  */
 (function () {
@@ -34,7 +34,10 @@
         const box = el.closest('[data-card]');
         return box && board().cards.find((c) => c.id === box.dataset.card);
     };
-    const itemIdOf = (el) => el.closest('[data-item]').dataset.item;
+    const itemOf = (el) => {
+        const id = el.closest('[data-item]').dataset.item;
+        return cardOf(el).items.find((i) => i.id === id);
+    };
     const cardEl = (id) => $board.querySelector(`[data-card="${id}"]`);
 
     /* ════════════════ 화면 ════════════════ */
@@ -62,35 +65,52 @@
     }
 
     function resetText(card) {
-        return card.reset === 'none' ? '' : '초기화 ' + Reset.untilText(Reset.nextReset(card.reset));
+        return '초기화 ' + Reset.untilText(Reset.nextReset(card.reset));
     }
 
     function progressText(card) {
-        const done = card.items.filter((i) => ClStore.isDone(checks, card, i.id)).length;
+        const done = card.items.filter((i) => ClStore.isDone(checks, card, i)).length;
         return `${done}/${card.items.length}`;
     }
 
+    // 체크형: [체크박스] 할 일 / 숫자형: [완료 표시] 할 일 ··· [입력칸] / 최대치
+    function viewItemHtml(card, item) {
+        const done = ClStore.isDone(checks, card, item);
+        const cls = done ? ' class="is-done"' : '';
+        const name = `<span class="item-text">${esc(item.text)}</span>`;
+        if (item.type === 'check') {
+            return `
+            <li data-item="${item.id}"${cls}><label><input type="checkbox" data-field="check"${done ? ' checked' : ''}>${name}</label></li>`;
+        }
+        return `
+            <li data-item="${item.id}"${cls}><label>
+                <span class="count-mark" aria-hidden="true"></span>${name}
+                <span class="count-box"><input type="text" inputmode="numeric" class="cl-input count-input" data-field="count" autocomplete="off" placeholder="0" value="${ClStore.valueOf(checks, card, item) || ''}"> / ${item.max}</span>
+            </label></li>`;
+    }
+
     function viewCardHtml(card) {
-        const items = card.items.map((i) => `
-            <li data-item="${i.id}"><label><input type="checkbox" data-field="check"${ClStore.isDone(checks, card, i.id) ? ' checked' : ''}><span>${esc(i.text)}</span></label></li>`).join('');
+        const reset = ClStore.RESETS[card.reset];
+        const items = card.items.map((i) => viewItemHtml(card, i)).join('');
         return `
             <div class="card-head">
                 <h2>${esc(card.title || '제목 없음')}</h2>
                 <span class="card-progress">${progressText(card)}</span>
             </div>
-            ${card.reset === 'none' ? '' : `<p class="card-reset" title="${ClStore.RESETS[card.reset]} 00:00 (한국 시간)">${resetText(card)}</p>`}
+            <p class="card-reset" title="${reset.desc}">${reset.name} · <span class="reset-left">${resetText(card)}</span></p>
             <ul class="card-items">${items || '<li class="muted">항목 없음</li>'}</ul>`;
     }
 
     function editCardHtml(card) {
         const colors = Object.entries(ClStore.COLORS).map(([key, c]) =>
             `<button type="button" class="color-btn" style="--sw:${c.css}" data-act="color" data-color="${key}" title="${c.name}" aria-label="${c.name}" aria-pressed="${key === card.color}"></button>`).join('');
-        const resets = Object.entries(ClStore.RESETS).map(([key, name]) =>
-            `<option value="${key}"${key === card.reset ? ' selected' : ''}>${name}</option>`).join('');
+        const resets = Object.entries(ClStore.RESETS).map(([key, r]) =>
+            `<option value="${key}"${key === card.reset ? ' selected' : ''} title="${r.desc}">${r.name}</option>`).join('');
         const items = card.items.map((i) => `
             <li data-item="${i.id}">
                 <span class="icon icon-drag item-drag" title="끌어서 순서 변경" aria-hidden="true"></span>
                 <input type="text" class="cl-input" data-field="item" maxlength="200" placeholder="할 일 (Enter: 다음 항목)" aria-label="할 일" value="${esc(i.text)}">
+                ${i.type === 'count' ? `<label class="item-max">최대 <input type="text" inputmode="numeric" class="cl-input count-input" data-field="item-max" autocomplete="off" value="${i.max}"></label>` : ''}
                 <button type="button" class="x-btn" data-act="item-del" title="항목 삭제" aria-label="항목 삭제"><span class="icon icon-x" aria-hidden="true"></span></button>
             </li>`).join('');
         return `
@@ -105,7 +125,10 @@
                     <select class="cl-input" data-field="reset" aria-label="초기화 주기">${resets}</select>
                 </div>
                 <ul class="card-items">${items}</ul>
-                <button type="button" class="btn btn-sm" data-act="item-add">항목 추가</button>
+                <div class="item-adds">
+                    <button type="button" class="btn btn-sm" data-act="item-add" data-type="check" title="눌러서 완료 표시하는 항목">+ 체크형</button>
+                    <button type="button" class="btn btn-sm" data-act="item-add" data-type="count" title="숫자를 입력하는 항목, 최대치 이상이면 완료">+ 숫자형</button>
+                </div>
             </div>
             <button type="button" class="card-resize" data-drag="resize" title="끌어서 크기 조절 (키보드: 방향키)" aria-label="카드 크기 조절 (방향키)"></button>`;
     }
@@ -279,9 +302,10 @@
         b.name = b.name.trim() || '보드';
     }
 
-    function addItem(card, afterId) {
-        const item = ClStore.newItem();
-        const at = afterId ? card.items.findIndex((i) => i.id === afterId) + 1 : card.items.length;
+    // after가 있으면 그 항목 바로 뒤에, 없으면 맨 끝에
+    function addItem(card, type, after) {
+        const item = ClStore.newItem(type, after && after.max);
+        const at = after ? card.items.indexOf(after) + 1 : card.items.length;
         card.items.splice(at, 0, item);
         saveState();
         render(`[data-item="${item.id}"] input`);
@@ -347,12 +371,12 @@
             saveState();
             render(`[data-card="${card.id}"] [data-color="${card.color}"]`);
         },
-        'item-add'(el) { addItem(cardOf(el)); },
+        'item-add'(el) { addItem(cardOf(el), el.dataset.type); },
         'item-del'(el) {
             const card = cardOf(el);
-            const id = itemIdOf(el);
-            card.items = card.items.filter((i) => i.id !== id);
-            if (checks[card.id]) delete checks[card.id].done[id];
+            const item = itemOf(el);
+            card.items = card.items.filter((i) => i !== item);
+            if (checks[card.id]) delete checks[card.id].done[item.id];
             saveState();
             saveChecks();
             render(`[data-card="${card.id}"] [data-act="item-add"]`);
@@ -391,18 +415,46 @@
         if (el && !drag) ACTIONS[el.dataset.act](el);
     });
 
+    // 체크 · 숫자 입력 저장: 다시 그리지 않고 완료 표시와 진행도만 바꿈 (입력 위치 유지)
+    function setValue(el, value) {
+        const card = cardOf(el);
+        const item = itemOf(el);
+        const expired = ClStore.expire(state, checks);   // 초기화 시각이 막 지난 경우
+        ClStore.setValue(checks, card, item.id, value);
+        saveChecks();
+        if (expired) {
+            render(`[data-item="${item.id}"] input`);
+            return;
+        }
+        el.closest('[data-item]').classList.toggle('is-done', ClStore.isDone(checks, card, item));
+        cardEl(card.id).querySelector('.card-progress').textContent = progressText(card);
+    }
+
+    // 숫자만 남기고 정수로 (비었으면 null)
+    function digits(el) {
+        const only = el.value.replace(/[^0-9]/g, '').slice(0, ClStore.MAX_DIGITS);
+        if (only !== el.value) el.value = only;
+        return Util.digitsInt(only, ClStore.MAX_DIGITS);
+    }
+
     // 글자 입력은 다시 그리지 않고 저장만 (입력 위치 유지)
     document.addEventListener('input', (e) => {
         const el = e.target;
         const field = el.dataset.field;
+        if (field === 'count') {
+            setValue(el, digits(el));
+            return;
+        }
         if (field === 'board-name') {
             board().name = el.value;
             $menu.querySelector('[data-act="tab"][aria-current]').textContent = el.value.trim() || '보드';
         } else if (field === 'title') {
             cardOf(el).title = el.value;
         } else if (field === 'item') {
-            const id = itemIdOf(el);
-            cardOf(el).items.find((i) => i.id === id).text = el.value;
+            itemOf(el).text = el.value;
+        } else if (field === 'item-max') {
+            const max = digits(el);
+            if (max) itemOf(el).max = max;   // 비었거나 0이면 이전 값 유지
         } else {
             return;
         }
@@ -418,11 +470,9 @@
             saveState();
             saveChecks();
         } else if (el.dataset.field === 'check') {
-            const expired = ClStore.expire(state, checks);   // 초기화 시각이 막 지난 경우
-            ClStore.setDone(checks, card, itemIdOf(el), el.checked);
-            saveChecks();
-            if (expired) render();
-            else cardEl(card.id).querySelector('.card-progress').textContent = progressText(card);
+            setValue(el, el.checked);
+        } else if (el.dataset.field === 'item-max') {
+            el.value = itemOf(el).max;
         }
     });
 
@@ -439,7 +489,8 @@
         } else if (el.dataset.field === 'item' && e.key === 'Enter' && !e.isComposing && el.value.trim()) {
             // isComposing: 한글 조합을 끝내는 Enter는 무시
             e.preventDefault();
-            addItem(cardOf(el), itemIdOf(el));
+            const item = itemOf(el);
+            addItem(cardOf(el), item.type, item);   // 같은 종류로 이어서
         }
     });
 
@@ -467,7 +518,7 @@
             render();
             return;
         }
-        $board.querySelectorAll('.card-reset').forEach((el) => { el.textContent = resetText(cardOf(el)); });
+        $board.querySelectorAll('.reset-left').forEach((el) => { el.textContent = resetText(cardOf(el)); });
     }
     setInterval(refreshReset, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshReset(); });
