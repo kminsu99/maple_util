@@ -1,0 +1,359 @@
+/* ── 체크리스트 전용 스타일 (색상 변수는 base/css/dark.css · light.css) ── */
+.cl-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* ── 상단 메뉴 · 편집 도구 줄 ── */
+.cl-menu,
+.cl-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.cl-tools {
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.menu-sep {
+    flex: 1 1 auto;
+}
+
+.cl-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.top-btn.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+}
+
+.tool-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
+/* ── 버튼 · 입력칸 ── */
+.btn {
+    padding: 6px 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.btn:hover {
+    border-color: var(--accent);
+    color: var(--text-bright);
+}
+
+.btn.is-primary {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.btn.is-danger:hover {
+    border-color: var(--red);
+    color: var(--red);
+}
+
+.btn-sm {
+    padding: 3px 8px;
+    font-size: 0.74rem;
+}
+
+.add-btn,
+.x-btn,
+.card-move {
+    display: inline-flex;
+    flex: none;
+    padding: 4px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.05rem;
+    cursor: pointer;
+}
+
+.add-btn {
+    font-size: 1.4rem;
+}
+
+.add-btn:hover,
+.card-move:hover {
+    color: var(--accent);
+}
+
+.x-btn:hover {
+    color: var(--red);
+}
+
+.cl-input {
+    min-width: 0;
+    padding: 4px 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-bright);
+    font: inherit;
+    font-size: 0.82rem;
+}
+
+/* 체크박스는 mask가 outline까지 잘라서 제외 (base.css가 색으로 표시) */
+.cl-wrap :is(button, select, input:not([type="checkbox"])):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+/* ── 그리드: 12칸 (cl_layout.js COLS와 같아야 함), 한 줄 32px ── */
+.cl-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-rows: 32px;
+    gap: 10px;
+}
+
+/* 편집 중: 맨 아래로 옮길 여유 공간 */
+.cl-grid.is-editing {
+    padding-bottom: 240px;
+}
+
+.cl-grid.is-dragging {
+    user-select: none;
+}
+
+.cl-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    grid-column: var(--x) / span var(--w);
+    grid-row: var(--y) / span var(--h);
+    min-width: 0;
+    min-height: 0;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--cc);
+    border-radius: 10px;
+    box-shadow: 0 4px 16px var(--shadow);
+}
+
+.cl-card.is-dragging {
+    z-index: 5;
+    border-color: var(--accent);
+    opacity: 0.85;
+}
+
+.card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.card-head h2 {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-bright);
+    font-size: 0.95rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.card-title {
+    flex: 1 1 auto;
+    font-weight: 700;
+}
+
+.card-progress {
+    color: var(--cc);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.card-reset {
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-size: 0.72rem;
+}
+
+/* 카드보다 내용이 길면 카드 안에서 스크롤 */
+.cl-card > .card-items,
+.card-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.card-items {
+    list-style: none;
+}
+
+.card-items li {
+    font-size: 0.85rem;
+}
+
+.card-items label {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 4px 2px;
+    cursor: pointer;
+}
+
+.card-items label input {
+    --chk-on: var(--cc);
+    margin-top: 3px;
+}
+
+.card-items label span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.card-items input:checked + span {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.muted {
+    color: var(--muted);
+}
+
+/* ── 카드 편집 ── */
+.card-opts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 2px;
+    margin-bottom: 6px;
+}
+
+.color-list {
+    display: flex;
+    gap: 5px;
+}
+
+.color-btn {
+    width: 18px;
+    height: 18px;
+    background: var(--sw);
+    border: 2px solid var(--surface);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.color-btn[aria-pressed="true"] {
+    box-shadow: 0 0 0 2px var(--text-bright);
+}
+
+.is-editing .card-items li {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px;
+}
+
+.is-editing .card-items .cl-input {
+    flex: 1 1 auto;
+}
+
+.is-editing .card-body .btn {
+    margin: 4px 2px 14px;
+}
+
+.item-drag {
+    color: var(--muted);
+    cursor: grab;
+    touch-action: none;
+}
+
+.is-drag-ghost {
+    opacity: 0.4;
+}
+
+.card-move {
+    cursor: grab;
+    touch-action: none;
+}
+
+.card-resize {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 20px;
+    height: 20px;
+    background: linear-gradient(135deg, transparent 50%, var(--muted) 50%);
+    border: none;
+    border-radius: 0 0 9px 0;
+    cursor: nwse-resize;
+    touch-action: none;
+}
+
+.card-resize:hover {
+    background: linear-gradient(135deg, transparent 50%, var(--accent) 50%);
+}
+
+/* ── 빈 보드 · 알림 ── */
+.cl-empty {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 60px 16px;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 60;
+    max-width: 90vw;
+    padding: 10px 16px;
+    transform: translateX(-50%);
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    box-shadow: 0 6px 20px var(--shadow);
+    color: var(--text-bright);
+    font-size: 0.85rem;
+}
+
+/* ── 좁은 화면: 1열 (위 → 아래, 왼쪽 → 오른쪽 순), 높이는 내용만큼, 배치 편집 없음 ── */
+@media (max-width: 900px) {
+    .cl-grid {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .cl-grid.is-editing {
+        padding-bottom: 0;
+    }
+
+    .card-move,
+    .card-resize {
+        display: none;
+    }
+}

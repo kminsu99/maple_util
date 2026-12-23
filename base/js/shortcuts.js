@@ -18,6 +18,7 @@
     const SERVICES = [
         { id: 'scheduler', name: '스케줄러', path: 's/scheduler/' },
         { id: 'boss_check', name: '보스 스케줄', path: 's/scheduler/boss/' },
+        { id: 'checklist', name: '체크리스트', path: 's/checklist/' },
         { id: 'party', name: '파티 분배', path: 's/Calc/party/' },
         { id: 'artifact', name: '유니온 아티팩트', path: 's/Calc/artifact/' },
         { id: 'coin', name: '유니온 코인', path: 's/Calc/coin/' },

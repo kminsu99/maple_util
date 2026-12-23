@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>체크리스트</title>
+    <!-- 폰트: 로컬 Noto Sans KR (외부 호출 없음) -->
+    <link rel="stylesheet" href="../../base/css/fonts/noto-sans-kr/noto-sans-kr.css">
+    <link rel="stylesheet" href="../../base/css/base.css">
+    <link rel="stylesheet" href="../../base/css/dark.css">
+    <link rel="stylesheet" href="../../base/css/light.css">
+    <link rel="stylesheet" href="css/checklist.css">
+    <!-- 저장된 테마를 그리기 전에 적용 (깜빡임 방지) -->
+    <script src="../../base/js/theme.js"></script>
+    <script src="../../base/js/shortcuts.js" defer></script>
+</head>
+
+<body>
+    <header class="site-header">
+        <a class="back-link home-link" href="../../index.html" title="maple_util 홈" aria-label="maple_util 홈"><span class="icon icon-home" aria-hidden="true"></span></a>
+        <div class="key-corner">
+            <div class="corner-row">
+                <button type="button" class="top-btn" id="btnTheme"></button>
+            </div>
+        </div>
+    </header>
+
+    <div class="cl-wrap">
+        <!-- 상단 메뉴: [보드 탭들] [(+)] ······ [백업] [불러오기] [편집] -->
+        <nav class="cl-menu" id="menu" aria-label="보드"></nav>
+        <!-- 편집 모드 도구 줄: 보드 이름 · 보드 삭제 · 카드 추가 -->
+        <div class="cl-tools" id="tools" hidden></div>
+        <main id="board"></main>
+    </div>
+
+    <input type="file" id="backupInput" accept=".json,application/json" hidden>
+    <div class="toast" id="toast" role="status" hidden></div>
+
+    <!-- 순서 중요: 공통(scheduler와 공용) → 배치 계산 → 저장 → 화면 -->
+    <script src="../scheduler/js/util.js"></script>
+    <script src="../scheduler/js/reset.js"></script>
+    <script src="../scheduler/js/Sortable.min.js"></script>
+    <script src="js/cl_layout.js"></script>
+    <script src="js/cl_store.js"></script>
+    <script src="js/checklist.js"></script>
+</body>
+
+</html>

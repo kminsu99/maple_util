@@ -5,7 +5,7 @@
 (function () {
     const KST_OFFSET = 9 * 60 * 60 * 1000;
     const DAY = 24 * 60 * 60 * 1000;
-    const WEEKDAY = { mon: 1, thu: 4 };
+    const WEEKDAY = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
 
     // KST 기준 '오늘 00:00'을 UTC 필드로 표현한 Date (getUTC*로 읽어야 함)
     function kstToday() {
