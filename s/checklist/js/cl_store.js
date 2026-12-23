@@ -28,7 +28,8 @@
         thu: { name: '주간', desc: '매주 목요일 00:00 (한국 시간)' },
     };
 
-    const MAX_DIGITS = 6;   // 숫자형 입력 · 최대치 자릿수
+    const MAX_DIGITS = 6;        // 숫자형 입력 자릿수
+    const LIMIT_DIGITS = 3;      // 숫자형 최대치 자릿수 (1 ~ 999)
     const DEFAULT_MAX = 10;
 
     const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
@@ -64,7 +65,7 @@
 
     function normalizeItem(i, id) {
         const item = { id, type: i.type === 'count' ? 'count' : 'check', text: text(i.text, 200) };
-        if (item.type === 'count') item.max = count(i.max, DEFAULT_MAX);
+        if (item.type === 'count') item.max = Math.min(count(i.max, DEFAULT_MAX), 10 ** LIMIT_DIGITS - 1);   // 999 넘으면 999로
         return item;
     }
 
@@ -189,7 +190,7 @@
     }
 
     window.ClStore = {
-        KEY, CHECKS_KEY, COLORS, RESETS, MAX_DIGITS,
+        KEY, CHECKS_KEY, COLORS, RESETS, MAX_DIGITS, LIMIT_DIGITS,
         newItem, newBoard, newCard, load,
         saveState: (state) => write(KEY, state),
         saveChecks: (checks) => write(CHECKS_KEY, checks),

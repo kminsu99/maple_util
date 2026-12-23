@@ -260,6 +260,11 @@
     text-align: right;
 }
 
+/* 최대치: 3자리 */
+.item-max .count-input {
+    width: 44px;
+}
+
 .card-items .is-done .item-text {
     color: var(--muted);
     text-decoration: line-through;

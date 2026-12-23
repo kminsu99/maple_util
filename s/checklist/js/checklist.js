@@ -110,7 +110,7 @@
             <li data-item="${i.id}">
                 <span class="icon icon-drag item-drag" title="끌어서 순서 변경" aria-hidden="true"></span>
                 <input type="text" class="cl-input" data-field="item" maxlength="200" placeholder="할 일 (Enter: 다음 항목)" aria-label="할 일" value="${esc(i.text)}">
-                ${i.type === 'count' ? `<label class="item-max">최대 <input type="text" inputmode="numeric" class="cl-input count-input" data-field="item-max" autocomplete="off" value="${i.max}"></label>` : ''}
+                ${i.type === 'count' ? `<label class="item-max">최대 <input type="text" inputmode="numeric" class="cl-input count-input" data-field="item-max" maxlength="${ClStore.LIMIT_DIGITS}" autocomplete="off" value="${i.max}"></label>` : ''}
                 <button type="button" class="x-btn" data-act="item-del" title="항목 삭제" aria-label="항목 삭제"><span class="icon icon-x" aria-hidden="true"></span></button>
             </li>`).join('');
         return `
@@ -430,11 +430,11 @@
         cardEl(card.id).querySelector('.card-progress').textContent = progressText(card);
     }
 
-    // 숫자만 남기고 정수로 (비었으면 null)
-    function digits(el) {
-        const only = el.value.replace(/[^0-9]/g, '').slice(0, ClStore.MAX_DIGITS);
+    // 숫자만 n자리까지 남기고 정수로 (비었으면 null)
+    function digits(el, n) {
+        const only = el.value.replace(/[^0-9]/g, '').slice(0, n);
         if (only !== el.value) el.value = only;
-        return Util.digitsInt(only, ClStore.MAX_DIGITS);
+        return Util.digitsInt(only, n);
     }
 
     // 글자 입력은 다시 그리지 않고 저장만 (입력 위치 유지)
@@ -442,7 +442,7 @@
         const el = e.target;
         const field = el.dataset.field;
         if (field === 'count') {
-            setValue(el, digits(el));
+            setValue(el, digits(el, ClStore.MAX_DIGITS));
             return;
         }
         if (field === 'board-name') {
@@ -453,7 +453,7 @@
         } else if (field === 'item') {
             itemOf(el).text = el.value;
         } else if (field === 'item-max') {
-            const max = digits(el);
+            const max = digits(el, ClStore.LIMIT_DIGITS);
             if (max) itemOf(el).max = max;   // 비었거나 0이면 이전 값 유지
         } else {
             return;
