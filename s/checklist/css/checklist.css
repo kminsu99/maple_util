@@ -247,15 +247,26 @@
     mask-image: url(../../../base/img/square-check.svg);
 }
 
+/* 최대치 자릿수(1 ~ 3자리)와 상관없이 입력칸 · 최대치 열이 항상 같은 자리 */
 .count-box {
     flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
     color: var(--muted);
     font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+/* "/ 999" 폭 고정, 왼쪽 맞춤 */
+.count-max {
+    width: 5ch;
 }
 
 .count-input {
     width: 58px;
+    font-variant-numeric: tabular-nums;
     padding: 1px 6px;
     text-align: right;
 }

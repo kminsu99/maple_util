@@ -85,7 +85,7 @@
         return `
             <li data-item="${item.id}"${cls}><label>
                 <span class="count-mark" aria-hidden="true"></span>${name}
-                <span class="count-box"><input type="text" inputmode="numeric" class="cl-input count-input" data-field="count" autocomplete="off" placeholder="0" value="${ClStore.valueOf(checks, card, item) || ''}"> / ${item.max}</span>
+                <span class="count-box"><input type="text" inputmode="numeric" class="cl-input count-input" data-field="count" autocomplete="off" placeholder="0" value="${ClStore.valueOf(checks, card, item) || ''}"><span class="count-max">/ ${item.max}</span></span>
             </label></li>`;
     }
 
