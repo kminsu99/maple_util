@@ -86,9 +86,17 @@
         };
     }
 
-    // 보스 스케줄 행 목록 → { cleared, count, total, remain, impossible } (초 단위, 불가 보스는 합계 제외)
+    // 클리어 / 보스 수: { cleared, count }
+    const clearCount = (rows) => ({ cleared: rows.filter((r) => r.done).length, count: rows.length });
+
+    // 보스 스케줄 행 목록 → { cleared, count, monthly, weekly, total, remain, impossible } (초 단위, 불가 보스는 합계 제외)
+    //  monthly · weekly: 월간 · 주간 보스만 센 { cleared, count }
     function stats(profile, rows, baseMinutes) {
-        return BcGroup.layout(profile, rows).reduce((s, item) => {
+        const split = {
+            monthly: clearCount(rows.filter((r) => r.monthly)),
+            weekly: clearCount(rows.filter((r) => !r.monthly)),
+        };
+        const sum = BcGroup.layout(profile, rows).reduce((s, item) => {
             const t = item.gid ? groupTime(profile, item, baseMinutes) : rowTime(profile, item.row, baseMinutes);
             return {
                 cleared: s.cleared,
@@ -97,7 +105,8 @@
                 remain: s.remain + t.remain,
                 impossible: s.impossible + t.impossible,
             };
-        }, { cleared: rows.filter((r) => r.done).length, count: rows.length, total: 0, remain: 0, impossible: 0 });
+        }, Object.assign(clearCount(rows), { total: 0, remain: 0, impossible: 0 }));
+        return Object.assign(sum, split);
     }
 
     // 환산시간.user.js와 같은 표기: "1시간 40분" / "55분 33초"

@@ -314,7 +314,9 @@
                 <div class="sched-head-left">
                     <div class="sched-head-line">
                         <h2>보스 스케줄</h2>
-                        ${msg ? '' : `<span class="counter" title="클리어 / 스케줄 보스">${s.cleared}/${s.count}</span>`}
+                        ${msg ? '' : `
+                            <span class="counter" title="클리어 / 월간 보스">월간 ${s.monthly.cleared}/${s.monthly.count}</span>
+                            <span class="counter" title="클리어 / 주간 보스">주간 ${s.weekly.cleared}/${s.weekly.count}</span>`}
                     </div>
                     ${below || ''}
                 </div>
@@ -400,7 +402,8 @@
                         <span class="sc-name">${esc(p.name)}</span>
                         <span class="sc-job">${esc(p.job)}</span>
                     </div>
-                    <div class="sc-row"><span>클리어</span><strong>${s.cleared}/${s.count}</strong></div>
+                    <div class="sc-row"><span>월간</span><strong>${s.monthly.cleared}/${s.monthly.count}</strong></div>
+                    <div class="sc-row"><span>주간</span><strong>${s.weekly.cleared}/${s.weekly.count}</strong></div>
                     <div class="sc-row"><span>남은 예상시간</span><strong>${s.count ? E.formatTime(s.remain) : '-'}</strong></div>
                     <div class="progress"><span style="width:${pct}%"></span></div>
                 </button>`;
