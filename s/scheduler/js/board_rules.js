@@ -23,7 +23,7 @@
         return part >= 0 ? part : BOSS_ORDER.length;
     }
 
-    // 초기화까지 남은 일수가 이 값 이하이고 미완료면 빨간색 (일일보스는 D-day 없음)
+    // 초기화까지 남은 일수가 이 값 이하이고 미완료면 제목 옆 빨간 원 개수 + 칸 빨간 실선 (board_boss.js, 일일보스는 D-day 없음)
     const BOSS_DDAY_RED = { bossWeekly: 2, bossMonthly: 7 };
 
     // 일일·월간 보스가 이 개수 이하면 게이지·펼치기 없이 목록을 바로 표시 (주간보스 제외)

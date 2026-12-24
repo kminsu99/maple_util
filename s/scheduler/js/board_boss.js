@@ -81,18 +81,36 @@
         }
 
         // ── 그리기 ──
-        // 초기화까지 남은 일수 D-n (남은 일수는 올림, 예: 20시간 → D1)
-        //  - 완료: 초록 / 미완료: 주황, 기준 일수 이하면 빨강
+        // 초기화까지 남은 일수 (올림, 예: 20시간 → 1)
+        function daysLeft(col) {
+            const next = Reset.nextReset(SchedulerState.bossCycle(col).reset);
+            return Math.max(1, Math.ceil((next.getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
+        }
+
+        // 초기화 임박: 남은 일수가 기준 일수 이하 (주간보스 2일 · 월간보스 7일, R.BOSS_DDAY_RED / 일일보스는 없음)
+        function isDue(col) {
+            const limit = R.BOSS_DDAY_RED[col];
+            return !!limit && daysLeft(col) <= limit;
+        }
+
+        // 초기화 임박 + 미완료 보스 수: 대분류 제목 옆 빨간 원 (없으면 빈 문자열)
+        function dueBadgeHtml(col, done, total) {
+            const left = total - done;
+            if (!isDue(col) || left <= 0) return '';
+            return `<span class="due-badge" title="초기화 전 미완료 ${left}개">${left}</span>`;
+        }
+
+        // 초기화까지 남은 일수 D-n
+        //  - 완료: 초록 / 미완료: 주황 (임박 표시는 dueBadgeHtml · 칸 빨간 테두리)
         //  - 일일보스: D-day 없이 같은 너비만 비워 둬 게이지·n/n 위치를 통일
         function ddayHtml(col, done, total) {
-            const red = R.BOSS_DDAY_RED[col];
             // 빈 칸에도 'D00' 글자를 넣고 숨김 → 글자 기준선·높이가 월간보스 D-day와 같아 줄 위치가 어긋나지 않음
-            if (!red) return '<b class="dday is-empty" aria-hidden="true">D00</b>';
+            if (!R.BOSS_DDAY_RED[col]) return '<b class="dday is-empty" aria-hidden="true">D00</b>';
             const info = SchedulerState.bossCycle(col);
             const next = Reset.nextReset(info.reset);
-            const days = Math.max(1, Math.ceil((next.getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
+            const days = daysLeft(col);
             const complete = total > 0 && done >= total;
-            const cls = complete ? 'is-done' : (days <= red ? 'is-urgent' : 'is-pending');
+            const cls = complete ? 'is-done' : 'is-pending';
             // 항상 두 자리 (D9 → D09) → 폭 고정
             return `<b class="dday ${cls}" title="${esc(info.title)} 초기화 ${Reset.untilText(next)}">D${String(days).padStart(2, '0')}</b>`;
         }
@@ -115,10 +133,12 @@
             if (!bosses.length) return '<div class="bm-cell is-empty"><span class="bm-none">-</span></div>';
             const done = bosses.filter(isDone).length;
             const complete = done === bosses.length;
+            // 초기화 임박 + 미완료: 칸을 빨간 실선으로
+            const state = complete ? ' is-complete' : (isDue(col) ? ' is-due' : '');
             // 일일·월간 보스가 적으면 게이지·펼치기 없이 목록만
             if (col !== 'bossWeekly' && bosses.length <= R.BOSS_FLAT_MAX) {
                 return `
-                    <div class="bm-cell bm-cell-${col} is-flat${complete ? ' is-complete' : ''}">
+                    <div class="bm-cell bm-cell-${col} is-flat${state}">
                         ${listHtml(bosses)}
                     </div>`;
             }
@@ -128,7 +148,7 @@
                 ? `<span class="bm-limit" title="주간 보스 처치 횟수 / 제한">처치 ${esc(d.weekly_boss_clear_count ?? 0)}/${esc(d.weekly_boss_clear_limit_count)}</span>`
                 : '';
             return `
-                <div class="bm-cell bm-cell-${col}${complete ? ' is-complete' : ''}${open ? ' is-open' : ''}">
+                <div class="bm-cell bm-cell-${col}${state}${open ? ' is-open' : ''}">
                     <button type="button" class="bm-toggle" data-ocid="${esc(id)}" data-col="${col}" aria-expanded="${open}">
                         <span class="bm-prog">${done}/${bosses.length}</span>
                         <span class="bm-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
@@ -146,6 +166,7 @@
                 <div class="bm-head">
                     <div class="bm-head-top">
                         <strong>${esc(info.title)}</strong>
+                        ${total ? dueBadgeHtml(col, done, total) : ''}
                         <span class="sb-count">${total ? `${done}/${total}` : ''}</span>
                         ${total ? ddayHtml(col, done, total) : ''}
                     </div>
