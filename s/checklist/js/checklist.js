@@ -1,7 +1,7 @@
 /* ── 체크리스트: 화면 · 이벤트 ──
  * 카드마다 보기 · 편집 전환 (편집 버튼)
  *   보기: 체크 · 숫자 입력, 초기화 버튼(누른 시각 표시) / 편집: 제목 · 색 · 항목 수정, 이동 · 크기 조절, 카드 삭제
- * 도구 줄(보드 이름 · 보드 삭제 · 카드 추가)은 항상 표시
+ * 도구 줄(보드 이름 · 보드 삭제)은 항상 표시, 카드 추가는 상단 메뉴 오른쪽 끝
  * 좁은 화면(900px 이하)은 CSS가 1열로 보여주고 이동 · 크기 손잡이를 숨김
  */
 (function () {
@@ -54,15 +54,14 @@
             <button type="button" class="add-btn" data-act="board-add" title="보드 추가" aria-label="보드 추가"><span class="icon icon-plus" aria-hidden="true"></span></button>
             <span class="menu-sep"></span>
             <button type="button" class="top-btn" data-act="export" title="모든 보드와 체크 상태를 JSON 파일로 저장">백업</button>
-            <button type="button" class="top-btn" data-act="import" title="백업 JSON 파일로 현재 데이터를 덮어씀">불러오기</button>`;
+            <button type="button" class="top-btn" data-act="import" title="백업 JSON 파일로 현재 데이터를 덮어씀">불러오기</button>
+            <button type="button" class="top-btn" data-act="card-add">카드 추가</button>`;
     }
 
     function toolsHtml() {
         return `
             <label class="tool-name">보드 이름 <input type="text" class="cl-input" data-field="board-name" maxlength="30" value="${esc(board().name)}"></label>
-            <button type="button" class="btn is-danger" data-act="board-del">보드 삭제</button>
-            <span class="menu-sep"></span>
-            <button type="button" class="btn is-primary" data-act="card-add">카드 추가</button>`;
+            <button type="button" class="btn is-danger" data-act="board-del">보드 삭제</button>`;
     }
 
     function resetText(card) {
