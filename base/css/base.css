@@ -184,6 +184,11 @@ input[type="number"]::-webkit-outer-spin-button {
     color: var(--accent);
 }
 
+/* 끌어서 순서 변경 중: 놓일 자리 표시 (shortcuts.js, SortableJS ghostClass) */
+.shortcut-link.is-drag-ghost {
+    opacity: 0.4;
+}
+
 .shortcut-add {
     display: inline-flex;
     align-items: center;
