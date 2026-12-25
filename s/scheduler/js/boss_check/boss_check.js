@@ -406,7 +406,7 @@
             return;
         }
         if (!data || typeof data !== 'object' || typeof data.profiles !== 'object') {
-            alert('보스 체크 백업 파일이 아닙니다.');
+            alert('보스 스케줄 백업 파일이 아닙니다.');
             return;
         }
         const count = Object.keys(data.profiles || {}).length;

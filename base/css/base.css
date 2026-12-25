@@ -65,7 +65,7 @@ input[type="number"]::-webkit-outer-spin-button {
     margin: 0;
 }
 
-/* ── 사이트 헤더 (모든 서비스 공통): ← 뒤로가기 | 테마 버튼 · [API 키 등록](API 쓰는 페이지만) ──
+/* ── 사이트 헤더 (모든 서비스 공통): 홈 아이콘 · 바로가기 | 테마 버튼 · [API 키 등록](API 쓰는 페이지만) ──
  * 마크업: header.site-header > a.back-link + .key-corner > .corner-row > #btnTheme(.top-btn) …
  * 테마 버튼은 base/js/theme.js, API 키 버튼 · 박스는 s/scheduler/js/page_header.js */
 /* 상단 고정 헤더 (sticky): 스크롤해도 화면 맨 위에 붙어 있음
@@ -128,7 +128,7 @@ input[type="number"]::-webkit-outer-spin-button {
     border-color: var(--accent);
 }
 
-/* 뒤로가기 링크 (헤더 왼쪽) */
+/* 홈 링크 (헤더 왼쪽, 클래스 이름 back-link는 예전 뒤로가기 링크 그대로) */
 .back-link {
     font-size: 0.8rem;
     color: var(--muted);
@@ -146,7 +146,7 @@ input[type="number"]::-webkit-outer-spin-button {
     font-size: 1.35rem;
 }
 
-/* ── 헤더 바로가기 (base/js/shortcuts.js): 뒤로가기 옆 [링크들] [⊕] / [⊕] 누르면 아래에 고르기 창 ── */
+/* ── 헤더 바로가기 (base/js/shortcuts.js): 홈 아이콘 옆 [링크들] [⊕] / [⊕] 누르면 아래에 고르기 창 ── */
 .site-header .shortcut-bar {
     display: flex;
     align-items: center;
