@@ -172,6 +172,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    min-height: 28px;   /* 보기(제목 글자) · 편집(제목 입력칸) 높이 같게 */
     margin-bottom: 6px;
 }
 
@@ -223,6 +224,7 @@
     display: flex;
     align-items: flex-start;
     gap: 8px;
+    min-height: 28px;   /* 체크형 · 숫자형 줄 높이 같게 */
     padding: 4px 2px;
     cursor: pointer;
 }
@@ -272,12 +274,19 @@
     width: 5ch;
 }
 
-/* 입력 · 최대치 모두 3자리 (같은 폭) */
+/* 입력 · 최대치 모두 3자리 (같은 폭), 보기에서는 글자 줄 높이(20px)에 맞춤 */
 .count-input {
     width: 44px;
+    height: 20px;
     font-variant-numeric: tabular-nums;
-    padding: 1px 6px;
+    padding: 0 6px;
     text-align: right;
+}
+
+/* 편집: 할 일 입력칸과 같은 높이 */
+.is-editing .count-input {
+    height: auto;
+    padding: 4px 6px;
 }
 
 .card-items .is-done .item-text {
@@ -330,6 +339,9 @@
 
 .item-max {
     flex: none;
+    display: flex;
+    justify-content: flex-end;
+    width: 80px;   /* 체크형 줄도 같은 폭 빈칸 → 할 일 입력칸 · 삭제 버튼 열 맞춤 */
     align-items: center;
     color: var(--muted);
     font-size: 0.76rem;

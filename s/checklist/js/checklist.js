@@ -77,7 +77,7 @@
         return `마지막 초기화 ${d.getDate()}일 ${d.getHours()}시`;
     }
 
-    // 편집 버튼: 보기 ↔ 편집
+    // 편집 버튼: 보기 ↔ 편집 (보기 · 편집 모두 카드 머리 맨 오른쪽)
     function editBtnHtml(on) {
         const label = on ? '편집 완료' : '카드 편집';
         return `<button type="button" class="icon-btn${on ? ' is-active' : ''}" data-act="card-edit" title="${label}" aria-label="${label}" aria-pressed="${on}"><span class="icon icon-pencil" aria-hidden="true"></span></button>`;
@@ -85,7 +85,7 @@
 
     function progressText(card) {
         const done = card.items.filter((i) => ClStore.isDone(checks, card, i)).length;
-        return `${done}/${card.items.length}`;
+        return `${done} / ${card.items.length}`;   // 숫자형 '/ 최대치'와 같은 띄어쓰기
     }
 
     // 체크형: [체크박스] 할 일 / 숫자형: [완료 표시] 할 일 ··· [입력칸] / 최대치
@@ -127,7 +127,9 @@
             <li data-item="${i.id}">
                 <span class="icon icon-drag item-drag" title="끌어서 순서 변경" aria-hidden="true"></span>
                 <input type="text" class="cl-input" data-field="item" maxlength="200" placeholder="할 일 (Enter: 다음 항목)" aria-label="할 일" value="${esc(i.text)}">
-                ${i.type === 'count' ? `<label class="item-max">최대 <input type="text" inputmode="numeric" class="cl-input count-input" data-field="item-max" maxlength="${ClStore.MAX_DIGITS}" autocomplete="off" value="${i.max}"></label>` : ''}
+                ${i.type === 'count'
+        ? `<label class="item-max">최대 <input type="text" inputmode="numeric" class="cl-input count-input" data-field="item-max" maxlength="${ClStore.MAX_DIGITS}" autocomplete="off" value="${i.max}"></label>`
+        : '<span class="item-max" aria-hidden="true"></span>'}
                 <button type="button" class="x-btn" data-act="item-del" title="항목 삭제" aria-label="항목 삭제"><span class="icon icon-x" aria-hidden="true"></span></button>
             </li>`).join('');
         return `
