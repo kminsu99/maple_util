@@ -27,6 +27,7 @@
     const RESETS = {
         daily: { name: '일일', desc: '매일 00:00 (한국 시간)' },
         thu: { name: '주간', desc: '매주 목요일 00:00 (한국 시간)' },
+        monthly: { name: '월간', desc: '매월 말일 24:00 (한국 시간)' },
     };
 
     const MAX_DIGITS = 3;        // 숫자형 입력 · 최대치 자릿수 (1 ~ 999)
@@ -84,7 +85,7 @@
                 type: 'list',
                 title: text(c.title, 60),
                 color: has(COLORS, c.color) ? c.color : 'gold',
-                reset: has(RESETS, c.reset) ? c.reset : 'thu',   // 없어진 종류(초기화 없음 · 다른 요일 · 매월)는 주간으로
+                reset: has(RESETS, c.reset) ? c.reset : 'thu',   // 없어진 종류(초기화 없음 · 다른 요일)는 주간으로
                 ...ClLayout.fit(c),
                 items: list(c.items)
                     .map((i) => normalizeItem(i, id(i.id)))

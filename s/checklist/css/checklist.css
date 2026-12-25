@@ -196,21 +196,6 @@
     font-weight: 700;
 }
 
-/* 초기화 버튼 + 아래에 누른 시각 */
-.reset-box {
-    flex: none;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    line-height: 1;
-}
-
-.reset-at {
-    color: var(--muted);
-    font-size: 0.62rem;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
 
 .card-reset {
     margin-bottom: 6px;

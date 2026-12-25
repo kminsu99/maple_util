@@ -1,6 +1,6 @@
 /* ── 체크리스트: 화면 · 이벤트 ──
  * 카드마다 보기 · 편집 전환 (편집 버튼)
- *   보기: 체크 · 숫자 입력, 초기화 버튼(누른 시각 표시) / 편집: 제목 · 색 · 항목 수정, 이동 · 크기 조절, 카드 삭제
+ *   보기: 체크 · 숫자 입력, 초기화 버튼 (다음 초기화까지 남은 시간 | 마지막 초기화 시각) / 편집: 제목 · 색 · 항목 수정, 이동 · 크기 조절, 카드 삭제
  * 도구 줄(보드 이름 · 보드 삭제)은 항상 표시, 카드 추가는 상단 메뉴 오른쪽 끝
  * 좁은 화면(900px 이하)은 CSS가 1열로 보여주고 이동 · 크기 손잡이를 숨김
  */
@@ -64,14 +64,17 @@
             <button type="button" class="btn is-danger" data-act="board-del">보드 삭제</button>`;
     }
 
+    // '3일 4시간 후 초기화'
     function resetText(card) {
-        return '다음 초기화 ' + Reset.untilText(Reset.nextReset(card.reset));
+        return Reset.untilText(Reset.nextReset(card.reset)) + ' 초기화';
     }
 
-    // 초기화 버튼 누른 시각: 12/26 14:30 (없으면 '-')
+    // 초기화 버튼 누른 시각: '마지막 초기화 26일 14시' (없으면 '-')
     function resetAtText(card) {
         const ms = ClStore.resetAtOf(checks, card);
-        return ms ? Util.fmtDateTime(ms).slice(5).replace('-', '/') : '-';
+        if (!ms) return '마지막 초기화 -';
+        const d = new Date(ms);
+        return `마지막 초기화 ${d.getDate()}일 ${d.getHours()}시`;
     }
 
     // 편집 버튼: 보기 ↔ 편집
@@ -108,13 +111,10 @@
             <div class="card-head">
                 <h2>${esc(card.title || '제목 없음')}</h2>
                 <span class="card-progress">${progressText(card)}</span>
-                <span class="reset-box">
-                    <button type="button" class="icon-btn" data-act="card-reset" title="초기화 (체크를 모두 비움)" aria-label="초기화"><span class="icon icon-reset" aria-hidden="true"></span></button>
-                    <span class="reset-at" title="마지막으로 초기화한 시각">${resetAtText(card)}</span>
-                </span>
+                <button type="button" class="icon-btn" data-act="card-reset" title="초기화 (체크를 모두 비움)" aria-label="초기화"><span class="icon icon-reset" aria-hidden="true"></span></button>
                 ${editBtnHtml(false)}
             </div>
-            <p class="card-reset" title="${reset.desc}">${reset.name} · <span class="reset-left">${resetText(card)}</span></p>
+            <p class="card-reset" title="${reset.desc}">${reset.name} · <span class="reset-left">${resetText(card)}</span> | <span title="${Util.fmtDateTime(ClStore.resetAtOf(checks, card))}">${resetAtText(card)}</span></p>
             <ul class="card-items">${items || '<li class="muted">항목 없음</li>'}</ul>`;
     }
 
