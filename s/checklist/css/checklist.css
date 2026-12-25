@@ -81,6 +81,7 @@
 
 .add-btn,
 .x-btn,
+.icon-btn,
 .card-move {
     display: inline-flex;
     flex: none;
@@ -97,7 +98,13 @@
 }
 
 .add-btn:hover,
+.icon-btn:hover,
 .card-move:hover {
+    color: var(--accent);
+}
+
+/* 카드 편집 버튼: 편집 중이면 강조색 */
+.icon-btn.is-active {
     color: var(--accent);
 }
 
@@ -130,8 +137,8 @@
     gap: 10px;
 }
 
-/* 편집 중: 맨 아래로 옮길 여유 공간 */
-.cl-grid.is-editing {
+/* 편집 중인 카드가 있으면: 맨 아래로 옮길 여유 공간 */
+.cl-grid.has-editing {
     padding-bottom: 240px;
 }
 
@@ -187,6 +194,22 @@
     color: var(--cc);
     font-size: 0.8rem;
     font-weight: 700;
+}
+
+/* 초기화 버튼 + 아래에 누른 시각 */
+.reset-box {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+}
+
+.reset-at {
+    color: var(--muted);
+    font-size: 0.62rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .card-reset {
@@ -264,16 +287,12 @@
     width: 5ch;
 }
 
+/* 입력 · 최대치 모두 3자리 (같은 폭) */
 .count-input {
-    width: 58px;
+    width: 44px;
     font-variant-numeric: tabular-nums;
     padding: 1px 6px;
     text-align: right;
-}
-
-/* 최대치: 3자리 */
-.item-max .count-input {
-    width: 44px;
 }
 
 .card-items .is-done .item-text {
@@ -411,7 +430,7 @@
         flex-direction: column;
     }
 
-    .cl-grid.is-editing {
+    .cl-grid.has-editing {
         padding-bottom: 0;
     }
 

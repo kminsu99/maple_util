@@ -1,5 +1,7 @@
 /* ── 체크리스트: 화면 · 이벤트 ──
- * 보기 모드: 체크 · 숫자 입력만 가능 / 편집 모드: 보드 · 카드 · 항목 수정, 카드 이동 · 크기 조절
+ * 카드마다 보기 · 편집 전환 (편집 버튼)
+ *   보기: 체크 · 숫자 입력, 초기화 버튼(누른 시각 표시) / 편집: 제목 · 색 · 항목 수정, 이동 · 크기 조절, 카드 삭제
+ * 도구 줄(보드 이름 · 보드 삭제 · 카드 추가)은 항상 표시
  * 좁은 화면(900px 이하)은 CSS가 1열로 보여주고 이동 · 크기 손잡이를 숨김
  */
 (function () {
@@ -13,7 +15,7 @@
     const $backupInput = document.getElementById('backupInput');
 
     let { state, checks } = ClStore.load();
-    let editing = false;
+    const editing = new Set();   // 편집 중인 카드 id
 
     /* ════════════════ 공통 ════════════════ */
 
@@ -52,8 +54,7 @@
             <button type="button" class="add-btn" data-act="board-add" title="보드 추가" aria-label="보드 추가"><span class="icon icon-plus" aria-hidden="true"></span></button>
             <span class="menu-sep"></span>
             <button type="button" class="top-btn" data-act="export" title="모든 보드와 체크 상태를 JSON 파일로 저장">백업</button>
-            <button type="button" class="top-btn" data-act="import" title="백업 JSON 파일로 현재 데이터를 덮어씀">불러오기</button>
-            <button type="button" class="top-btn${editing ? ' is-active' : ''}" data-act="edit">${editing ? '편집 완료' : '편집'}</button>`;
+            <button type="button" class="top-btn" data-act="import" title="백업 JSON 파일로 현재 데이터를 덮어씀">불러오기</button>`;
     }
 
     function toolsHtml() {
@@ -65,7 +66,19 @@
     }
 
     function resetText(card) {
-        return '초기화 ' + Reset.untilText(Reset.nextReset(card.reset));
+        return '다음 초기화 ' + Reset.untilText(Reset.nextReset(card.reset));
+    }
+
+    // 초기화 버튼 누른 시각: 12/26 14:30 (없으면 '-')
+    function resetAtText(card) {
+        const ms = ClStore.resetAtOf(checks, card);
+        return ms ? Util.fmtDateTime(ms).slice(5).replace('-', '/') : '-';
+    }
+
+    // 편집 버튼: 보기 ↔ 편집
+    function editBtnHtml(on) {
+        const label = on ? '편집 완료' : '카드 편집';
+        return `<button type="button" class="icon-btn${on ? ' is-active' : ''}" data-act="card-edit" title="${label}" aria-label="${label}" aria-pressed="${on}"><span class="icon icon-pencil" aria-hidden="true"></span></button>`;
     }
 
     function progressText(card) {
@@ -85,7 +98,7 @@
         return `
             <li data-item="${item.id}"${cls}><label>
                 <span class="count-mark" aria-hidden="true"></span>${name}
-                <span class="count-box"><input type="text" inputmode="numeric" class="cl-input count-input" data-field="count" autocomplete="off" placeholder="0" value="${ClStore.valueOf(checks, card, item) || ''}"><span class="count-max">/ ${item.max}</span></span>
+                <span class="count-box"><input type="text" inputmode="numeric" class="cl-input count-input" data-field="count" maxlength="${ClStore.MAX_DIGITS}" autocomplete="off" placeholder="0" value="${ClStore.valueOf(checks, card, item) || ''}"><span class="count-max">/ ${item.max}</span></span>
             </label></li>`;
     }
 
@@ -96,6 +109,11 @@
             <div class="card-head">
                 <h2>${esc(card.title || '제목 없음')}</h2>
                 <span class="card-progress">${progressText(card)}</span>
+                <span class="reset-box">
+                    <button type="button" class="icon-btn" data-act="card-reset" title="초기화 (체크를 모두 비움)" aria-label="초기화"><span class="icon icon-reset" aria-hidden="true"></span></button>
+                    <span class="reset-at" title="마지막으로 초기화한 시각">${resetAtText(card)}</span>
+                </span>
+                ${editBtnHtml(false)}
             </div>
             <p class="card-reset" title="${reset.desc}">${reset.name} · <span class="reset-left">${resetText(card)}</span></p>
             <ul class="card-items">${items || '<li class="muted">항목 없음</li>'}</ul>`;
@@ -110,13 +128,14 @@
             <li data-item="${i.id}">
                 <span class="icon icon-drag item-drag" title="끌어서 순서 변경" aria-hidden="true"></span>
                 <input type="text" class="cl-input" data-field="item" maxlength="200" placeholder="할 일 (Enter: 다음 항목)" aria-label="할 일" value="${esc(i.text)}">
-                ${i.type === 'count' ? `<label class="item-max">최대 <input type="text" inputmode="numeric" class="cl-input count-input" data-field="item-max" maxlength="${ClStore.LIMIT_DIGITS}" autocomplete="off" value="${i.max}"></label>` : ''}
+                ${i.type === 'count' ? `<label class="item-max">최대 <input type="text" inputmode="numeric" class="cl-input count-input" data-field="item-max" maxlength="${ClStore.MAX_DIGITS}" autocomplete="off" value="${i.max}"></label>` : ''}
                 <button type="button" class="x-btn" data-act="item-del" title="항목 삭제" aria-label="항목 삭제"><span class="icon icon-x" aria-hidden="true"></span></button>
             </li>`).join('');
         return `
             <div class="card-head">
                 <button type="button" class="card-move" data-drag="move" title="끌어서 이동 (키보드: 방향키)" aria-label="카드 이동 (방향키)"><span class="icon icon-drag" aria-hidden="true"></span></button>
                 <input type="text" class="cl-input card-title" data-field="title" maxlength="60" placeholder="카드 제목" aria-label="카드 제목" value="${esc(card.title)}">
+                ${editBtnHtml(true)}
                 <button type="button" class="x-btn" data-act="card-del" title="카드 삭제" aria-label="카드 삭제"><span class="icon icon-x" aria-hidden="true"></span></button>
             </div>
             <div class="card-body">
@@ -138,21 +157,24 @@
     function boardHtml() {
         const cards = [...board().cards].sort(ClLayout.byPosition);   // 1열 화면 · Tab 이동 순서
         if (!cards.length) {
-            return `<div class="cl-empty"><p>아직 카드가 없습니다.</p>${editing ? '' : '<button type="button" class="btn is-primary" data-act="card-add">카드 추가</button>'}</div>`;
+            return '<div class="cl-empty"><p>아직 카드가 없습니다.</p><button type="button" class="btn is-primary" data-act="card-add">카드 추가</button></div>';
         }
-        return `<div class="cl-grid${editing ? ' is-editing' : ''}">${cards.map((c) => `
-            <section class="cl-card" data-card="${c.id}" style="${posStyle(c)};--cc:${ClStore.COLORS[c.color].css}">${editing ? editCardHtml(c) : viewCardHtml(c)}</section>`).join('')}</div>`;
+        const any = cards.some((c) => editing.has(c.id));
+        return `<div class="cl-grid${any ? ' has-editing' : ''}">${cards.map((c) => {
+            const on = editing.has(c.id);
+            return `
+            <section class="cl-card${on ? ' is-editing' : ''}" data-card="${c.id}" style="${posStyle(c)};--cc:${ClStore.COLORS[c.color].css}">${on ? editCardHtml(c) : viewCardHtml(c)}</section>`;
+        }).join('')}</div>`;
     }
 
     // 화면을 다시 그린 뒤 focus(선택자)로 입력 위치를 옮김
     function render(focus) {
         $menu.innerHTML = menuHtml();
-        $tools.hidden = !editing;
-        $tools.innerHTML = editing ? toolsHtml() : '';
+        $tools.innerHTML = toolsHtml();
         sortables.forEach((s) => s.destroy());
         sortables = [];
         $board.innerHTML = boardHtml();
-        if (editing) mountSortables();
+        mountSortables();
         const el = focus && document.querySelector(focus);
         if (el) el.focus();
     }
@@ -163,7 +185,7 @@
 
     function mountSortables() {
         if (typeof Sortable === 'undefined') return;
-        $board.querySelectorAll('.card-items').forEach((ul) => {
+        $board.querySelectorAll('.is-editing .card-items').forEach((ul) => {
             sortables.push(Sortable.create(ul, {
                 draggable: 'li[data-item]',
                 handle: '.item-drag',
@@ -295,10 +317,16 @@
 
     /* ════════════════ 보드 · 카드 · 항목 ════════════════ */
 
-    // 편집을 끝낼 때 · 보드를 옮길 때 빈 항목 · 빈 보드 이름 정리
+    // 카드 편집을 끝낼 때 빈 항목 정리
+    function tidyCard(card) {
+        card.items = card.items.filter((i) => i.text.trim());
+    }
+
+    // 보드를 옮길 때: 편집 중인 카드 모두 끝내고 빈 보드 이름 정리
     function tidyBoard() {
         const b = board();
-        b.cards.forEach((c) => { c.items = c.items.filter((i) => i.text.trim()); });
+        b.cards.filter((c) => editing.has(c.id)).forEach(tidyCard);
+        editing.clear();
         b.name = b.name.trim() || '보드';
     }
 
@@ -313,17 +341,16 @@
 
     const ACTIONS = {
         tab(el) {
-            if (editing) tidyBoard();
+            tidyBoard();
             state.activeBoard = el.dataset.board;
             saveState();
             render('[data-act="tab"][aria-current]');
         },
         'board-add'() {
-            if (editing) tidyBoard();
+            tidyBoard();
             const b = ClStore.newBoard('새 보드');
             state.boards.push(b);
             state.activeBoard = b.id;
-            editing = true;
             saveState();
             render('[data-field="board-name"]');
             $tools.querySelector('[data-field="board-name"]').select();
@@ -335,31 +362,40 @@
             state.boards = state.boards.filter((x) => x !== b);
             if (!state.boards.length) state.boards.push(ClStore.newBoard('내 체크리스트'));
             state.activeBoard = state.boards[0].id;
+            editing.clear();
             saveState();
             saveChecks();
             render();
         },
-        edit() {
-            if (editing) {
-                tidyBoard();
+        'card-edit'(el) {
+            const card = cardOf(el);
+            if (editing.has(card.id)) {
+                tidyCard(card);
+                editing.delete(card.id);
                 saveState();
-                if (ClStore.expire(state, checks)) saveChecks();   // 편집 중에 초기화 시각이 지난 경우
+            } else {
+                editing.add(card.id);
             }
-            editing = !editing;
-            render('[data-act="edit"]');
+            render(`[data-card="${card.id}"] [data-act="card-edit"]`);
+        },
+        'card-reset'(el) {
+            const card = cardOf(el);
+            ClStore.resetCard(checks, card);
+            saveChecks();
+            render(`[data-card="${card.id}"] [data-act="card-reset"]`);
         },
         'card-add'() {
             const card = ClStore.newCard(board().cards);
             board().cards.push(card);
-            editing = true;
+            editing.add(card.id);
             saveState();
             render(`[data-card="${card.id}"] [data-field="title"]`);
         },
         'card-del'(el) {
             const card = cardOf(el);
-            const filled = card.title.trim() || card.items.some((i) => i.text.trim());
-            if (filled && !confirm(`'${card.title || '제목 없음'}' 카드를 삭제할까요?\n항목과 체크 상태가 지워지며 되돌릴 수 없습니다.`)) return;
+            if (!confirm(`'${card.title || '제목 없음'}' 카드를 삭제할까요?\n항목과 체크 상태가 지워지며 되돌릴 수 없습니다.`)) return;
             board().cards = board().cards.filter((c) => c !== card);
+            editing.delete(card.id);
             delete checks[card.id];
             saveState();
             saveChecks();
@@ -401,7 +437,7 @@
         }
         if (!confirm(`백업 데이터(보드 ${data.state.boards.length}개)로 현재 데이터를 덮어씁니다.\n현재 데이터는 사라집니다. 계속할까요?`)) return;
         ({ state, checks } = data);
-        editing = false;
+        editing.clear();
         render();
         toast('백업을 불러왔습니다');
         saveState();
@@ -419,13 +455,8 @@
     function setValue(el, value) {
         const card = cardOf(el);
         const item = itemOf(el);
-        const expired = ClStore.expire(state, checks);   // 초기화 시각이 막 지난 경우
         ClStore.setValue(checks, card, item.id, value);
         saveChecks();
-        if (expired) {
-            render(`[data-item="${item.id}"] input`);
-            return;
-        }
         el.closest('[data-item]').classList.toggle('is-done', ClStore.isDone(checks, card, item));
         cardEl(card.id).querySelector('.card-progress').textContent = progressText(card);
     }
@@ -453,7 +484,7 @@
         } else if (field === 'item') {
             itemOf(el).text = el.value;
         } else if (field === 'item-max') {
-            const max = digits(el, ClStore.LIMIT_DIGITS);
+            const max = digits(el, ClStore.MAX_DIGITS);
             if (max) itemOf(el).max = max;   // 비었거나 0이면 이전 값 유지
         } else {
             return;
@@ -465,10 +496,8 @@
         const el = e.target;
         const card = cardOf(el);
         if (el.dataset.field === 'reset') {
-            ClStore.expire(state, checks);
-            ClStore.setReset(checks, card, el.value);
+            card.reset = el.value;
             saveState();
-            saveChecks();
         } else if (el.dataset.field === 'check') {
             setValue(el, el.checked);
         } else if (el.dataset.field === 'item-max') {
@@ -510,14 +539,8 @@
         render();
     });
 
-    // 초기화 시각이 지났으면 체크를 비우고, 아니면 남은 시간만 갱신 (편집 중에는 건너뜀)
+    // 다음 초기화까지 남은 시간 갱신 (안내만, 체크는 비우지 않음)
     function refreshReset() {
-        if (editing) return;
-        if (ClStore.expire(state, checks)) {
-            saveChecks();
-            render();
-            return;
-        }
         $board.querySelectorAll('.reset-left').forEach((el) => { el.textContent = resetText(cardOf(el)); });
     }
     setInterval(refreshReset, 30000);

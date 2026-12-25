@@ -3,9 +3,10 @@
  *   { version, activeBoard, boards: [{ id, name, cards: [{ id, type, title, color, reset, x, y, w, h, items: [항목] }] }] }
  *   항목: 체크형 { id, type: 'check', text } / 숫자형 { id, type: 'count', text, max }
  * localStorage 'maple_util_checklist_checks' = 체크 상태 (배치와 따로 저장)
- *   { [카드 id]: { period: 체크한 주기, done: { [항목 id]: 체크형 true / 숫자형 입력한 수 } } }
+ *   { [카드 id]: { resetAt: 마지막으로 초기화 버튼 누른 시각(ms, 없으면 null), done: { [항목 id]: 체크형 true / 숫자형 입력한 수 } } }
  *   숫자형은 입력한 수가 max 이상이면 완료
- * 초기화: period가 현재 주기(reset.js periodKey)와 다르면 그 카드의 체크를 비운다.
+ * 초기화: 자동으로 하지 않음. 카드마다 초기화 버튼을 누르면 그 카드의 체크를 비우고 resetAt 기록
+ *   (reset 주기는 다음 초기화 시각 안내용)
  */
 (function () {
     const KEY = 'maple_util_checklist';
@@ -22,14 +23,13 @@
         blue: { name: '파랑', css: 'var(--blue)' },
     };
 
-    // 초기화 주기: 키는 reset.js의 종류 이름 (주간 = 수요일 24:00 = 목요일 00:00)
+    // 초기화 주기(안내용, 자동 초기화 없음): 키는 reset.js의 종류 이름 (주간 = 수요일 24:00 = 목요일 00:00)
     const RESETS = {
         daily: { name: '일일', desc: '매일 00:00 (한국 시간)' },
         thu: { name: '주간', desc: '매주 목요일 00:00 (한국 시간)' },
     };
 
-    const MAX_DIGITS = 6;        // 숫자형 입력 자릿수
-    const LIMIT_DIGITS = 3;      // 숫자형 최대치 자릿수 (1 ~ 999)
+    const MAX_DIGITS = 3;        // 숫자형 입력 · 최대치 자릿수 (1 ~ 999)
     const DEFAULT_MAX = 10;
 
     const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
@@ -58,14 +58,14 @@
         };
     }
 
-    // 1 이상 정수, 아니면 fallback
+    // 1 이상 정수 (999 넘으면 999로), 아니면 fallback
     function count(v, fallback) {
-        return Number.isInteger(v) && v >= 1 && v < 10 ** MAX_DIGITS ? v : fallback;
+        return Number.isInteger(v) && v >= 1 ? Math.min(v, 10 ** MAX_DIGITS - 1) : fallback;
     }
 
     function normalizeItem(i, id) {
         const item = { id, type: i.type === 'count' ? 'count' : 'check', text: text(i.text, 200) };
-        if (item.type === 'count') item.max = Math.min(count(i.max, DEFAULT_MAX), 10 ** LIMIT_DIGITS - 1);   // 999 넘으면 999로
+        if (item.type === 'count') item.max = count(i.max, DEFAULT_MAX);
         return item;
     }
 
@@ -114,27 +114,22 @@
             c.items.forEach((i) => {
                 const v = has(src.done, i.id) ? src.done[i.id] : null;
                 const ok = i.type === 'count' ? count(v, null) : v === true;
-                if (ok) done[i.id] = v;
+                if (ok) done[i.id] = ok;
             });
-            checks[c.id] = { period: text(src.period, 20), done };
+            const at = src.resetAt;
+            checks[c.id] = { resetAt: Number.isInteger(at) && at > 0 ? at : null, done };   // 예전 저장값(period)은 버림
         }));
         return checks;
     }
 
-    const periodOf = (card) => Reset.periodKey(card.reset);
+    const entryOf = (checks, card) => checks[card.id] = checks[card.id] || { resetAt: null, done: {} };
 
-    // 주기가 지난 카드의 체크를 비움. 비운 카드가 있으면 true
-    function expire(state, checks) {
-        let changed = false;
-        state.boards.forEach((b) => b.cards.forEach((c) => {
-            const e = checks[c.id];
-            if (e && e.period !== periodOf(c)) {
-                delete checks[c.id];
-                changed = true;
-            }
-        }));
-        return changed;
+    // 초기화 버튼: 체크를 비우고 누른 시각 기록
+    function resetCard(checks, card) {
+        checks[card.id] = { resetAt: Date.now(), done: {} };
     }
+
+    const resetAtOf = (checks, card) => (checks[card.id] && checks[card.id].resetAt) || null;
 
     // 저장된 값: 체크형 true, 숫자형 입력한 수, 없으면 null
     const valueOf = (checks, card, item) => (checks[card.id] && checks[card.id].done[item.id]) || null;
@@ -146,15 +141,9 @@
 
     // value가 비었으면(false · 0 · null) 지움
     function setValue(checks, card, itemId, value) {
-        const e = checks[card.id] = checks[card.id] || { period: periodOf(card), done: {} };
+        const e = entryOf(checks, card);
         if (value) e.done[itemId] = value;
         else delete e.done[itemId];
-    }
-
-    // 주기를 바꿔도 지금 체크는 유지 (새 주기가 끝날 때 비움)
-    function setReset(checks, card, reset) {
-        card.reset = reset;
-        if (checks[card.id]) checks[card.id].period = periodOf(card);
     }
 
     function read(key) {
@@ -173,7 +162,6 @@
     function load() {
         const state = normalizeState(read(KEY));
         const checks = normalizeChecks(read(CHECKS_KEY), state);
-        expire(state, checks);
         return { state, checks };
     }
 
@@ -185,15 +173,14 @@
         if (!isObj(data) || data.app !== APP || !isObj(data.state) || !Array.isArray(data.state.boards)) return null;
         const state = normalizeState(data.state);
         const checks = normalizeChecks(data.checks, state);
-        expire(state, checks);
         return { state, checks };
     }
 
     window.ClStore = {
-        KEY, CHECKS_KEY, COLORS, RESETS, MAX_DIGITS, LIMIT_DIGITS,
+        KEY, CHECKS_KEY, COLORS, RESETS, MAX_DIGITS,
         newItem, newBoard, newCard, load,
         saveState: (state) => write(KEY, state),
         saveChecks: (checks) => write(CHECKS_KEY, checks),
-        expire, valueOf, isDone, setValue, setReset, toBackup, fromBackup,
+        valueOf, isDone, setValue, resetCard, resetAtOf, toBackup, fromBackup,
     };
 })();
