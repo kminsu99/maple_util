@@ -134,8 +134,8 @@
             <div class="card-head">
                 <button type="button" class="card-move" data-drag="move" title="끌어서 이동 (키보드: 방향키)" aria-label="카드 이동 (방향키)"><span class="icon icon-drag" aria-hidden="true"></span></button>
                 <input type="text" class="cl-input card-title" data-field="title" maxlength="60" placeholder="카드 제목" aria-label="카드 제목" value="${esc(card.title)}">
-                ${editBtnHtml(true)}
                 <button type="button" class="x-btn" data-act="card-del" title="카드 삭제" aria-label="카드 삭제"><span class="icon icon-x" aria-hidden="true"></span></button>
+                ${editBtnHtml(true)}
             </div>
             <div class="card-body">
                 <div class="card-opts">
