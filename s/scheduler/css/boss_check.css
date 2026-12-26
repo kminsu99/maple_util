@@ -285,7 +285,8 @@
     vertical-align: middle;
 }
 
-/* 표 맨 윗줄: [보스 스케줄 0/13 ... 총 예상시간 · 남은 시간] (예상시간 칸 오른쪽 끝까지) | [도핑메모] */
+/* 표 맨 위: [보스 스케줄 월간 · 주간 ... 총 예상시간 · 남은 시간] (예상시간 칸 오른쪽 끝까지, 4줄 높이)
+ *          | 도핑 소모량 4줄 (라벨 = 직접입력 열, 값 = 도핑 열) */
 .boss-table .group-row th {
     padding: 0 8px 8px;
     vertical-align: bottom;
@@ -317,11 +318,31 @@
     font-weight: 800;
 }
 
-.boss-table .group-row .dop-head {
+/* 도핑 소모량 줄: 월간 · 주간 · 이번주 사용량 · 예약 사용량 */
+.boss-table .usage-row .usage-label,
+.boss-table .usage-row td {
+    padding: 2px 8px;
+    vertical-align: middle;
+    border-bottom: none;
+    font-size: 0.76rem;
+    white-space: nowrap;
+}
+
+.boss-table .usage-row .usage-label {
+    color: var(--muted);
+    font-weight: 700;
+    text-align: right;
+}
+
+.boss-table .usage-row td {
     color: var(--text-bright);
-    font-size: 0.8rem;
-    font-weight: 800;
-    text-align: center;
+    font-weight: 700;
+}
+
+/* 마지막 줄(예약 사용량) 아래 여백: 표 머리와 띄움 */
+.boss-table .usage-row:nth-child(4) .usage-label,
+.boss-table .usage-row:nth-child(4) td {
+    padding-bottom: 8px;
 }
 
 /* 제목 왼쪽: [보스 스케줄 0/13] 아래 [순서초기화] (클리어 칸 위) */
@@ -835,6 +856,11 @@
 .buff-count {
     text-align: center;
     font-variant-numeric: tabular-nums;
+}
+
+/* 유챔: 코인 소모량 */
+.buff-count.is-coin {
+    color: var(--accent);
 }
 
 .buff-check {

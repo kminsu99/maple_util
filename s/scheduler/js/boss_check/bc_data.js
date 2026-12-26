@@ -150,6 +150,10 @@
     // 도핑: 표 머리 = 이미지 + 아래 글자 (열 순서 = 배열 순서)
     //  - check: 체크박스 / champ: 유챔 숫자 입력
     // 페이지 위치와 상관없이 이 파일 기준 경로 (scheduler/js/boss_check/ → scheduler/img/buff/)
+    // 유챔 레벨 → 유니온 챔피언 코인 소모량 (data/union_campion_coin_cost.txt), 표에 없는 레벨(0 등)은 0
+    //  유챔 입력값은 자리마다 챔피언 하나의 레벨 (예: 14441 = 1레벨 1개 · 4레벨 3개 · 1레벨 1개), 5자리보다 짧으면 빈 자리는 레벨 0
+    const CHAMP_COIN = { 1: 50, 2: 125, 3: 200, 4: 300, 5: 500 };
+
     const BUFF_DIR = new URL('../../img/buff/', document.currentScript.src).href;
     const BUFFS = [
         { id: 'spread', kind: 'check', label: '뿌리기', img: '붕뿌_우뿌.png' },
@@ -226,6 +230,6 @@
     ]);
 
     window.BcData = Object.freeze({
-        GROUP_COLORS, LIMITS, CYCLES, BOSS_ORDER, SCOUTER_ORDER, SCOUTER_ORDERS, DIFFICULTY_ORDER, BUFF_DIR, BUFFS, BOSS_MAPPING,
+        GROUP_COLORS, LIMITS, CYCLES, CHAMP_COIN, BOSS_ORDER, SCOUTER_ORDER, SCOUTER_ORDERS, DIFFICULTY_ORDER, BUFF_DIR, BUFFS, BOSS_MAPPING,
     });
 })();

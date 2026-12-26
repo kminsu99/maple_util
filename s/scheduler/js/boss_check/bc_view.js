@@ -1,6 +1,7 @@
 /* ── 보스 체크: 화면 HTML (데이터 → HTML 문자열, 계산 · 저장 · 이벤트 없음) ──
  * 화면: 메뉴 · 전체 요약 · 프로파일 · 붙여넣기 · 백업 · 설정
- * 보스 스케줄 표: 행을 끌어서 순서 변경 (월간 제외, boss_check.js) / 묶기 | (끌기 아이콘) | (클리어) | 난이도 | 보스 | 내 배율 + 인원 × 배율 = 예상시간 | 직접입력(분 또는 분:초) | 도핑메모(뿌리기 | 콜렉터 | 세이람 | 유챔)
+ * 보스 스케줄 표: 행을 끌어서 순서 변경 (월간 제외, boss_check.js) / 묶기 | (끌기 아이콘) | (클리어) | 난이도 | 보스 | 내 배율 + 인원 × 배율 = 예상시간 | 직접입력(분 또는 분:초) | 도핑(뿌리기 | 콜렉터 | 세이람 | 유챔)
+ *  - 표 맨 위 도핑 소모량 4줄 (월간 · 주간 · 이번주 사용량 · 예약 사용량): 도핑 칸에 맞춰 개수, 유챔은 코인
  *  - 표시 항목(보스 한 줄 또는 묶음)마다 tbody 하나: 끌기 단위, 묶음은 머리 줄 + 보스 줄
  * 의존: util.js, difficulty.js, api_sync.js, boss_check/bc_data.js, bc_boss_key.js, bc_store.js, bc_group.js, bc_estimate.js
  *
@@ -117,15 +118,28 @@
                 ${conf.buff[f.id] ? 'checked' : ''} aria-label="${esc(f.label)}"></td>`));
     }
 
-    // 묶음 머리 줄 도핑메모: 묶음 보스 중 도핑을 체크한 보스 수 (유챔은 1 이상이면 1회)
+    const fmtCoin = (n) => n.toLocaleString('ko-KR');
+
+    // 도핑 소모량 칸 (도핑 열마다): 개수, 유챔은 코인 소모량 (title에 유챔 쓴 보스 수)
+    function buffUseCellsHtml(use, tag, what) {
+        return join(BUFFS, (f) => (f.kind === 'champ'
+            ? `<${tag} class="col-buff buff-count is-coin" title="${what} 유챔 ${use.champ}개 · 코인 ${fmtCoin(use.coin)}">${fmtCoin(use.coin)}</${tag}>`
+            : `<${tag} class="col-buff buff-count" title="${what} ${esc(f.label)} ${use[f.id]}개">${use[f.id]}</${tag}>`));
+    }
+
+    // 묶음 머리 줄: 묶음 보스 중 도핑을 체크한 보스 수, 유챔은 코인 소모량
     function groupBuffCellsHtml(p, item) {
-        return join(BUFFS, (f) => {
-            const count = item.rows.filter((row) => {
-                const v = E.rowConfOf(p, row).buff[f.id];
-                return f.kind === 'champ' ? v >= 1 : !!v;
-            }).length;
-            return `<td class="col-buff buff-count" title="${esc(f.label)} 체크한 묶음 보스 수">${count}</td>`;
-        });
+        return buffUseCellsHtml(E.buffUse(p, item.rows), 'td', '묶음 보스');
+    }
+
+    // 표 맨 위 도핑 소모량 줄 (첫 줄은 제목 칸 옆, 라벨은 직접입력 열)
+    function usageRowsHtml(p, rows, titleCell) {
+        return join(E.buffUsage(p, rows), (u, i) => `
+            <tr class="group-row usage-row">
+                ${i === 0 ? titleCell : ''}
+                <th class="usage-label" title="${esc(u.title)}">${esc(u.label)}</th>
+                ${buffUseCellsHtml(u.use, 'td', esc(u.label))}
+            </tr>`);
     }
 
     function buffHeadHtml() {
@@ -354,10 +368,7 @@
                 <div class="table-scroll">
                     <table class="boss-table${picking ? ' is-picking' : ''}">
                         <thead>
-                            <tr class="group-row">
-                                <th colspan="11" class="sched-title">${title(totals, resetBtn)}</th>
-                                <th colspan="${BUFFS.length}" class="dop-head">도핑메모</th>
-                            </tr>
+                            ${usageRowsHtml(p, rows, `<th colspan="10" rowspan="4" class="sched-title">${title(totals, resetBtn)}</th>`)}
                             <tr>
                                 <th class="col-pick" title="묶을 보스 선택">묶기</th><th class="col-drag"></th><th class="col-clear">클리어</th><th>난이도</th><th class="col-boss">보스</th><th class="col-my">내 배율</th><th class="col-op"></th><th class="col-add">인원 × 배율</th><th class="col-op"></th><th>예상시간</th><th class="col-manual" title="입력하면 총 예상시간 · 남은 시간에 예상시간 대신 사용 (12 = 12분, 130 = 1분 30초, 12:30 · 1230 = 12분 30초)">직접입력</th>
                                 ${buffHeadHtml()}

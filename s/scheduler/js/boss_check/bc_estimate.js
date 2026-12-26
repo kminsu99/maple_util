@@ -125,6 +125,44 @@
         return String(Math.round(value * 100) / 100);
     }
 
+    /* ── 도핑 소모량 ── */
+
+    // 유챔 입력값 → 코인 소모량 (자리마다 레벨, BcData.CHAMP_COIN)
+    function champCoin(value) {
+        return String(value || '').split('').reduce((sum, d) => sum + (BcData.CHAMP_COIN[d] || 0), 0);
+    }
+
+    // 행 목록의 도핑 소모량 → { spread, collector, seiram: 체크한 보스 수, champ: 유챔 쓴 보스 수, coin: 유챔 코인 }
+    function buffUse(profile, rows) {
+        return rows.reduce((u, row) => {
+            const buff = rowConfOf(profile, row).buff;
+            BcData.BUFFS.forEach((f) => {
+                if (f.kind === 'champ') {
+                    if (buff.champ) u.champ += 1;
+                    u.coin += champCoin(buff.champ);
+                } else if (buff[f.id]) {
+                    u[f.id] += 1;
+                }
+            });
+            return u;
+        }, { spread: 0, collector: 0, seiram: 0, champ: 0, coin: 0 });
+    }
+
+    // 보스 스케줄 도핑 소모량 표: 월간(주간 × 4 + 월간 보스) · 주간 · 이번주 사용량(클리어 주간) · 예약 사용량(미클리어 주간)
+    //  → [{ label, title, use }]  (use = buffUse 결과)
+    function buffUsage(profile, rows) {
+        const weeklyRows = rows.filter((r) => !r.monthly);
+        const weekly = buffUse(profile, weeklyRows);
+        const monthlyOnly = buffUse(profile, rows.filter((r) => r.monthly));
+        const monthly = Object.fromEntries(Object.keys(weekly).map((k) => [k, weekly[k] * 4 + monthlyOnly[k]]));
+        return [
+            { label: '월간', title: '주간 보스 소모량 × 4 + 월간 보스 소모량', use: monthly },
+            { label: '주간', title: '주간 보스 소모량', use: weekly },
+            { label: '이번주 사용량', title: '클리어한 주간 보스 소모량', use: buffUse(profile, weeklyRows.filter((r) => r.done)) },
+            { label: '예약 사용량', title: '클리어하지 않은 주간 보스 소모량', use: buffUse(profile, weeklyRows.filter((r) => !r.done)) },
+        ];
+    }
+
     // 소수 둘째 자리까지 항상 (10.2 → "10.20"), 없으면 '-'
     function fmtRate2(rate) {
         return Number.isFinite(rate) ? rate.toFixed(2) : '-';
@@ -132,5 +170,6 @@
 
     window.BcEstimate = Object.freeze({
         csvRateOf, rowConfOf, myKeyOf, rowEstimate, groupTime, stats, formatTime, fmtRate, fmtRate2,
+        champCoin, buffUse, buffUsage,
     });
 })();
