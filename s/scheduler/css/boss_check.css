@@ -285,8 +285,8 @@
     vertical-align: middle;
 }
 
-/* 표 맨 위: [보스 스케줄 월간 · 주간 ... 총 예상시간 · 남은 시간] (예상시간 칸 오른쪽 끝까지, 4줄 높이)
- *          | 도핑 소모량 4줄 (라벨 = 직접입력 열, 값 = 도핑 열) */
+/* 표 맨 위 4줄: [보스 스케줄 월간 · 주간 / 순서초기화 · 묶기] (예상시간 열 앞까지, 4줄 높이)
+ *          | 예상시간 열: 총 예상시간 · 남은 시간 | 직접입력 열: 소모량 라벨 | 도핑 열: 소모량 */
 .boss-table .group-row th {
     padding: 0 8px 8px;
     vertical-align: bottom;
@@ -302,20 +302,6 @@
 
 .sched-title .card-head {
     margin-bottom: 0;
-}
-
-/* 총 예상시간 / 남은 시간 두 줄, 오른쪽 정렬 */
-.sched-total {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
-    white-space: nowrap;
-}
-
-.sched-total strong {
-    color: var(--text-bright);
-    font-weight: 800;
 }
 
 /* 도핑 소모량 줄: 월간 · 주간 · 이번주 사용량 · 예약 사용량 */
@@ -336,6 +322,17 @@
 
 .boss-table .usage-row td {
     color: var(--text-bright);
+    font-weight: 700;
+}
+
+/* 예상시간 열: 총 예상시간 · 남은 시간 (라벨 / 값) */
+.boss-table .usage-row td.usage-time {
+    font-weight: 400;
+}
+
+.usage-time-label {
+    color: var(--muted);
+    font-size: 0.72rem;
     font-weight: 700;
 }
 

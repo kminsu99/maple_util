@@ -132,11 +132,13 @@
         return buffUseCellsHtml(E.buffUse(p, item.rows), 'td', '묶음 보스');
     }
 
-    // 표 맨 위 도핑 소모량 줄 (첫 줄은 제목 칸 옆, 라벨은 직접입력 열)
-    function usageRowsHtml(p, rows, titleCell) {
+    // 표 맨 위 4줄: [제목(4줄 높이)] | 예상시간 열: 총 예상시간 · 남은 시간 | 직접입력 열: 소모량 라벨 | 도핑 열: 소모량
+    //  timeCells: 예상시간 열 4칸 HTML (줄 순서)
+    function usageRowsHtml(p, rows, titleCell, timeCells) {
         return join(E.buffUsage(p, rows), (u, i) => `
             <tr class="group-row usage-row">
                 ${i === 0 ? titleCell : ''}
+                <td class="col-time usage-time">${timeCells[i]}</td>
                 <th class="usage-label" title="${esc(u.title)}">${esc(u.label)}</th>
                 ${buffUseCellsHtml(u.use, 'td', esc(u.label))}
             </tr>`);
@@ -356,19 +358,22 @@
                 <button type="button" class="btn btn-sm" data-act="order-reset" title="보스 순서를 기본 순서(배율 낮은 순)로 되돌림">순서초기화</button>
                 ${groupBtns}
             </span>`;
-        const totals = `
-            <span class="grow"></span>
-            <span class="sched-total">
-                <span>총 예상시간 <strong>${E.formatTime(s.total)}</strong></span>
-                <span><span title="미클리어 보스 합계">남은 시간</span> <strong>${E.formatTime(s.remain)}</strong></span>
-            </span>`;
+        // 총 예상시간 · 남은 시간: 예상시간 열에 맞춰 라벨 / 값 4칸
+        const timeCells = [
+            '<span class="usage-time-label">총 예상시간</span>',
+            `<strong class="time-main">${E.formatTime(s.total)}</strong>`,
+            '<span class="usage-time-label" title="미클리어 보스 합계">남은 시간</span>',
+            `<strong class="time-main">${E.formatTime(s.remain)}</strong>`,
+        ];
+        // 제목 칸: 예상시간 열 앞까지 (묶기 칸은 묶기 중에만 보이므로 그때만 한 칸 더)
+        const titleSpan = picking ? 9 : 8;
         return `
             <div class="sched">
                 ${staleHtml(info)}
                 <div class="table-scroll">
                     <table class="boss-table${picking ? ' is-picking' : ''}">
                         <thead>
-                            ${usageRowsHtml(p, rows, `<th colspan="10" rowspan="4" class="sched-title">${title(totals, resetBtn)}</th>`)}
+                            ${usageRowsHtml(p, rows, `<th colspan="${titleSpan}" rowspan="4" class="sched-title">${title('', resetBtn)}</th>`, timeCells)}
                             <tr>
                                 <th class="col-pick" title="묶을 보스 선택">묶기</th><th class="col-drag"></th><th class="col-clear">클리어</th><th>난이도</th><th class="col-boss">보스</th><th class="col-my">내 배율</th><th class="col-op"></th><th class="col-add">인원 × 배율</th><th class="col-op"></th><th>예상시간</th><th class="col-manual" title="입력하면 총 예상시간 · 남은 시간에 예상시간 대신 사용 (12 = 12분, 130 = 1분 30초, 12:30 · 1230 = 12분 30초)">직접입력</th>
                                 ${buffHeadHtml()}
