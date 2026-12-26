@@ -115,6 +115,47 @@
     white-space: normal;
 }
 
+/* 프로파일 탭: 이름 아래 주간보스 게이지 (주황, 다 깨면 초록) */
+.top-btn.has-gauge {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+}
+
+.tab-gauge {
+    display: block;
+    height: 4px;
+    min-width: 40px;
+    border-radius: 999px;
+    background: var(--surface2);
+    overflow: hidden;
+}
+
+.tab-gauge i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--gauge-weekly, #f5a04a);
+}
+
+.tab-gauge.is-complete i {
+    background: var(--green);
+}
+
+.tab-gauge.is-empty {
+    visibility: hidden;
+}
+
+.top-btn.is-active .tab-gauge {
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.top-btn.is-active .tab-gauge i {
+    background: var(--on-accent);
+}
+
 /* 프로파일 탭: 끌어서 순서 변경 (boss_check.js mountSortables) */
 .bc-tabs .is-drag-ghost {
     opacity: 0.4;

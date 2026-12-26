@@ -29,7 +29,8 @@
             `<button type="button" class="top-btn${extra || ''}${active ? ' is-active' : ''}" ${attrs}>${text}</button>`;
         const viewBtn = (name, text, extra) => btn(view === name, `data-act="view" data-view="${name}"`, text, extra);
         const tabs = join(Object.keys(state.profiles), (name) =>
-            btn(view === 'profile' && name === state.activeProfile, `data-act="tab" data-name="${esc(name)}"`, esc(name)));
+            btn(view === 'profile' && name === state.activeProfile, `data-act="tab" data-name="${esc(name)}"`,
+                esc(name) + tabGaugeHtml(ctx, state.profiles[name]), ' has-gauge'));
         return viewBtn('summary', '전체 요약')
             + `<div class="bc-tabs">${tabs}</div>`
             + addCharHtml(ctx)
@@ -58,6 +59,16 @@
                 </button></li>`)}</ul>`
             : '<p class="muted">추가할 캐릭터가 없습니다. 스케줄러에서 캐릭터를 등록하고 갱신하면 여기에 나옵니다.</p>';
         return `<div class="bc-add">${btn}<div class="add-pop"><div class="add-pop-head">스케줄러 등록 캐릭터</div>${body}</div></div>`;
+    }
+
+    // 프로파일 탭 이름 아래 주간보스 게이지 (클리어 / 주간 보스, 주간 보스가 없으면 빈 자리만)
+    function tabGaugeHtml(ctx, p) {
+        const w = E.stats(p, ctx.live.rows(p), ctx.state.settings.baseMinutes).weekly;
+        const pct = w.count ? Math.round((w.cleared / w.count) * 100) : 0;
+        const done = w.count > 0 && w.cleared >= w.count;
+        return `<span class="tab-gauge${done ? ' is-complete' : ''}${w.count ? '' : ' is-empty'}" role="progressbar"
+            aria-label="주간보스 ${w.cleared}/${w.count}" aria-valuemin="0" aria-valuemax="${w.count}" aria-valuenow="${w.cleared}"
+            title="주간보스 ${w.cleared}/${w.count}"><i style="width:${pct}%"></i></span>`;
     }
 
     /* ── 프로파일 머리 (캐릭 정보 + 이름 변경 · 삭제) ── */
