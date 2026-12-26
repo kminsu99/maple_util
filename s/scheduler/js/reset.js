@@ -1,6 +1,7 @@
 /* ── 초기화 주기 계산 (한국 시간 KST 기준) ──
  * periodKey(reset): 현재 주기를 나타내는 문자열. 저장된 값과 다르면 초기화된 것으로 본다.
  * nextReset(reset): 다음 초기화 시각(Date).
+ * periodStartAt(reset): 현재 주기가 시작된 시각(ms, 가장 최근 초기화 시각).
  */
 (function () {
     const KST_OFFSET = 9 * 60 * 60 * 1000;
@@ -36,6 +37,10 @@
         return reset === 'monthly' ? fmt(start).slice(0, 7) : fmt(start);
     }
 
+    function periodStartAt(reset) {
+        return periodStart(reset).getTime() - KST_OFFSET;
+    }
+
     // 실제 시각(Date)으로 반환
     function nextReset(reset) {
         const start = periodStart(reset);
@@ -57,5 +62,5 @@
         return `${m}분 후`;
     }
 
-    window.Reset = { periodKey, nextReset, untilText };
+    window.Reset = { periodKey, periodStartAt, nextReset, untilText };
 })();

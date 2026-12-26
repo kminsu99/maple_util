@@ -103,6 +103,30 @@
     color: var(--accent);
 }
 
+/* 자동초기화 켜기 · 끄기: 켜지면 카드 색 */
+.auto-btn {
+    flex: none;
+    padding: 1px 6px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.68rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.auto-btn:hover {
+    border-color: var(--cc);
+}
+
+.auto-btn[aria-pressed="true"] {
+    background: var(--cc);
+    border-color: var(--cc);
+    color: var(--on-accent);
+}
+
 /* 카드 편집 버튼: 편집 중이면 강조색 */
 .icon-btn.is-active {
     color: var(--accent);

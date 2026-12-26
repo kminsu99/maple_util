@@ -1,12 +1,14 @@
 /* ── 체크리스트: 저장 데이터 ──
  * localStorage 'maple_util_checklist'        = 보드 · 카드 · 항목 · 배치
- *   { version, activeBoard, boards: [{ id, name, cards: [{ id, type, title, color, reset, x, y, w, h, items: [항목] }] }] }
+ *   { version, activeBoard, boards: [{ id, name, cards: [{ id, type, title, color, reset, auto, x, y, w, h, items: [항목] }] }] }
+ *   auto: 자동초기화를 켠 시각(ms, 꺼짐 = null)
  *   항목: 체크형 { id, type: 'check', text } / 숫자형 { id, type: 'count', text, max }
  * localStorage 'maple_util_checklist_checks' = 체크 상태 (배치와 따로 저장)
  *   { [카드 id]: { resetAt: 마지막으로 초기화 버튼 누른 시각(ms, 없으면 null), done: { [항목 id]: 체크형 true / 숫자형 입력한 수 } } }
  *   숫자형은 입력한 수가 max 이상이면 완료
- * 초기화: 자동으로 하지 않음. 카드마다 초기화 버튼을 누르면 그 카드의 체크를 비우고 resetAt 기록
- *   (reset 주기는 다음 초기화 시각 안내용)
+ * 초기화: 카드마다 초기화 버튼을 누르면 그 카드의 체크를 비우고 resetAt 기록
+ *   자동초기화(auto)가 켜진 카드는 마지막 초기화 · 켠 시각 중 늦은 쪽이 현재 주기 시작(reset.js periodStartAt)보다
+ *   이르면 초기화 (페이지 열 때 · 탭으로 돌아올 때 · 30초마다 확인 → 페이지를 닫아 둔 동안 지난 초기화도 처리)
  */
 (function () {
     const KEY = 'maple_util_checklist';
@@ -23,7 +25,7 @@
         blue: { name: '파랑', css: 'var(--blue)' },
     };
 
-    // 초기화 주기(안내용, 자동 초기화 없음): 키는 reset.js의 종류 이름 (주간 = 수요일 24:00 = 목요일 00:00)
+    // 초기화 주기: 키는 reset.js의 종류 이름 (주간 = 수요일 24:00 = 목요일 00:00)
     const RESETS = {
         daily: { name: '일일', desc: '매일 00:00 (한국 시간)' },
         thu: { name: '주간', desc: '매주 목요일 00:00 (한국 시간)' },
@@ -53,7 +55,7 @@
 
     function newCard(cards) {
         return {
-            id: newId(), type: 'list', title: '', color: 'gold', reset: 'daily',
+            id: newId(), type: 'list', title: '', color: 'gold', reset: 'daily', auto: null,
             ...ClLayout.freeSlot(cards, 4, 7),
             items: [],
         };
@@ -86,6 +88,7 @@
                 title: text(c.title, 60),
                 color: has(COLORS, c.color) ? c.color : 'gold',
                 reset: has(RESETS, c.reset) ? c.reset : 'thu',   // 없어진 종류(초기화 없음 · 다른 요일)는 주간으로
+                auto: Number.isInteger(c.auto) && c.auto > 0 ? c.auto : null,
                 ...ClLayout.fit(c),
                 items: list(c.items)
                     .map((i) => normalizeItem(i, id(i.id)))
@@ -131,6 +134,25 @@
     }
 
     const resetAtOf = (checks, card) => (checks[card.id] && checks[card.id].resetAt) || null;
+
+    // 자동초기화 켜기 · 끄기, 주기를 바꿀 때도 켠 시각을 새로 (지난 주기 기준으로 바로 비우지 않게)
+    function setAuto(card, on) {
+        card.auto = on ? Date.now() : null;
+    }
+
+    // 자동초기화가 켜진 카드 중 주기가 지난 카드의 체크를 비움 (모든 보드). 비운 카드가 있으면 true
+    function autoReset(state, checks) {
+        let changed = false;
+        state.boards.forEach((b) => b.cards.forEach((c) => {
+            if (!c.auto) return;
+            const last = Math.max(c.auto, resetAtOf(checks, c) || 0);
+            if (last < Reset.periodStartAt(c.reset)) {
+                resetCard(checks, c);
+                changed = true;
+            }
+        }));
+        return changed;
+    }
 
     // 저장된 값: 체크형 true, 숫자형 입력한 수, 없으면 null
     const valueOf = (checks, card, item) => (checks[card.id] && checks[card.id].done[item.id]) || null;
@@ -182,6 +204,6 @@
         newItem, newBoard, newCard, load,
         saveState: (state) => write(KEY, state),
         saveChecks: (checks) => write(CHECKS_KEY, checks),
-        valueOf, isDone, setValue, resetCard, resetAtOf, toBackup, fromBackup,
+        valueOf, isDone, setValue, resetCard, resetAtOf, setAuto, autoReset, toBackup, fromBackup,
     };
 })();

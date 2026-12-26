@@ -111,6 +111,7 @@
             <div class="card-head">
                 <h2>${esc(card.title || '제목 없음')}</h2>
                 <span class="card-progress">${progressText(card)}</span>
+                <button type="button" class="auto-btn" data-act="card-auto" title="자동초기화 ${card.auto ? '켜짐' : '꺼짐'} (누르면 ${card.auto ? '끔' : '켬'})" aria-pressed="${!!card.auto}">자동</button>
                 <button type="button" class="icon-btn" data-act="card-reset" title="초기화 (체크를 모두 비움)" aria-label="초기화"><span class="icon icon-reset" aria-hidden="true"></span></button>
                 ${editBtnHtml(false)}
             </div>
@@ -385,6 +386,12 @@
             saveChecks();
             render(`[data-card="${card.id}"] [data-act="card-reset"]`);
         },
+        'card-auto'(el) {
+            const card = cardOf(el);
+            ClStore.setAuto(card, !card.auto);
+            saveState();
+            render(`[data-card="${card.id}"] [data-act="card-auto"]`);
+        },
         'card-add'() {
             const card = ClStore.newCard(board().cards);
             board().cards.push(card);
@@ -498,6 +505,7 @@
         const card = cardOf(el);
         if (el.dataset.field === 'reset') {
             card.reset = el.value;
+            if (card.auto) ClStore.setAuto(card, true);
             saveState();
         } else if (el.dataset.field === 'check') {
             setValue(el, el.checked);
@@ -540,13 +548,19 @@
         render();
     });
 
-    // 다음 초기화까지 남은 시간 갱신 (안내만, 체크는 비우지 않음)
+    // 자동초기화 확인 (비운 카드가 있으면 다시 그림), 없으면 다음 초기화까지 남은 시간만 갱신
     function refreshReset() {
+        if (ClStore.autoReset(state, checks)) {
+            saveChecks();
+            render();
+            return;
+        }
         $board.querySelectorAll('.reset-left').forEach((el) => { el.textContent = resetText(cardOf(el)); });
     }
     setInterval(refreshReset, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshReset(); });
 
     Theme.mount(document.getElementById('btnTheme'));
+    if (ClStore.autoReset(state, checks)) saveChecks();   // 페이지를 닫아 둔 동안 지난 초기화
     render();
 })();
