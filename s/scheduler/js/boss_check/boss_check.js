@@ -123,8 +123,22 @@
         preventOnFilter: false,
         animation: 150,
         ghostClass: 'is-drag-ghost',
-        onEnd: (e) => { if (e.oldIndex !== e.newIndex) saveOrder(table); },
+        // 다른 묶음으로 옮긴 경우는 onAdd(joinGroup)에서 저장
+        onEnd: (e) => { if (e.from === e.to && e.oldIndex !== e.newIndex) saveOrder(table); },
     }, extra);
+
+    // 묶기 중 끌어서 기존 묶음에 넣기: 놓은 보스 줄을 그 묶음으로 (원래 묶음이 1개만 남으면 해제), 놓은 자리로 순서 저장
+    function joinGroup(table, e) {
+        const p = profileOf(table);
+        const rowKey = e.item.dataset.row;
+        const gid = e.to.dataset.group;
+        if (!p || !rowKey || !p.groups[gid]) return;
+        if (!p.rows[rowKey]) p.rows[rowKey] = BcStore.normalizeRow(null);
+        p.rows[rowKey].group = gid;
+        picks(p.name).delete(rowKey);
+        dropSmallGroups(p);
+        saveOrder(table);
+    }
 
     // 상단 메뉴 프로파일 탭(캐릭 이름) 순서: 놓으면 state.profiles 키 순서를 바꿔 저장 (전체 요약 순서도 같이)
     function saveProfileOrder(tabs) {
@@ -152,15 +166,26 @@
                 onEnd: (e) => { if (e.oldIndex !== e.newIndex) saveProfileOrder(tabs); },
             }));
         }
-        $view.querySelectorAll('.boss-table').forEach((table) => {
+        $view.querySelectorAll('.boss-table').forEach((table, i) => {
+            // 묶기 중: 보스 줄(묶음 밖 · 묶음 안)을 끌어 다른 묶음에 넣을 수 있음 (묶음 밖 줄 끼리는 순서 변경 없음)
+            const picking = table.classList.contains('is-picking');
+            const dnd = `bc-join-${i}`;
             sortables.push(Sortable.create(table, sortOpts(table, {
                 draggable: 'tbody.is-sortable',
-                filter: FILTER + ', tr.is-member',
+                filter: FILTER + ', tr.is-member' + (picking ? ', tbody.is-sortable:not(.is-group) > tr' : ''),
             })));
             table.querySelectorAll('tbody.is-group').forEach((tbody) => {
-                sortables.push(Sortable.create(tbody, sortOpts(table, {
+                sortables.push(Sortable.create(tbody, sortOpts(table, Object.assign({
                     draggable: 'tr.is-member',
                     filter: FILTER,
+                }, picking ? { group: { name: dnd, pull: true, put: true }, onAdd: (e) => joinGroup(table, e) } : {}))));
+            });
+            if (!picking) return;
+            table.querySelectorAll('tbody.is-sortable:not(.is-group)').forEach((tbody) => {
+                sortables.push(Sortable.create(tbody, sortOpts(table, {
+                    draggable: 'tr',
+                    filter: FILTER,
+                    group: { name: dnd, pull: true, put: false },
                 })));
             });
         });
