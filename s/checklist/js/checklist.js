@@ -64,9 +64,18 @@
             <button type="button" class="btn is-danger" data-act="board-del">보드 삭제</button>`;
     }
 
-    // '3일 4시간 후 초기화'
+    // '3일 4시간 후 초기화' (지정일이 지났으면 '초기화 날짜 지남')
     function resetText(card) {
-        return Reset.untilText(Reset.nextReset(card.reset)) + ' 초기화';
+        const next = ClStore.nextResetAt(card);
+        if (next) return Reset.untilText(new Date(next)) + ' 초기화';
+        return card.resetDate ? '초기화 날짜 지남' : '초기화 날짜 없음';
+    }
+
+    // 주기 이름: 지정일은 '1월 8일'
+    function resetName(card) {
+        if (card.reset !== 'once' || !card.resetDate) return ClStore.RESETS[card.reset].name;
+        const [, m, d] = card.resetDate.split('-').map(Number);
+        return `${m}월 ${d}일`;
     }
 
     // 초기화 버튼 누른 시각: '마지막 초기화 26일 14시' (없으면 '-')
@@ -115,7 +124,7 @@
                 <button type="button" class="icon-btn" data-act="card-reset" title="초기화 (체크를 모두 비움)" aria-label="초기화"><span class="icon icon-reset" aria-hidden="true"></span></button>
                 ${editBtnHtml(false)}
             </div>
-            <p class="card-reset" title="${reset.desc}">${reset.name} · <span class="reset-left">${resetText(card)}</span> | <span title="${Util.fmtDateTime(ClStore.resetAtOf(checks, card))}">${resetAtText(card)}</span></p>
+            <p class="card-reset" title="${reset.desc}">${resetName(card)} · <span class="reset-left">${resetText(card)}</span> | <span title="${Util.fmtDateTime(ClStore.resetAtOf(checks, card))}">${resetAtText(card)}</span></p>
             <ul class="card-items">${items || '<li class="muted">항목 없음</li>'}</ul>`;
     }
 
@@ -144,6 +153,7 @@
                 <div class="card-opts">
                     <span class="color-list" role="group" aria-label="카드 색">${colors}</span>
                     <select class="cl-input" data-field="reset" aria-label="초기화 주기">${resets}</select>
+                    ${card.reset === 'once' ? `<input type="date" class="cl-input" data-field="reset-date" aria-label="초기화 날짜" value="${card.resetDate || ''}">` : ''}
                 </div>
                 <ul class="card-items">${items}</ul>
                 <div class="item-adds">
@@ -505,6 +515,16 @@
         const card = cardOf(el);
         if (el.dataset.field === 'reset') {
             card.reset = el.value;
+            if (card.reset === 'once' && !card.resetDate) card.resetDate = ClStore.tomorrow();
+            if (card.auto) ClStore.setAuto(card, true);
+            saveState();
+            render(`[data-card="${card.id}"] [data-field="reset"]`);   // 지정일 날짜 칸 보이기 · 숨기기
+        } else if (el.dataset.field === 'reset-date') {
+            if (!ClStore.dateAt(el.value)) {   // 지운 경우 이전 날짜로
+                el.value = card.resetDate || '';
+                return;
+            }
+            card.resetDate = el.value;
             if (card.auto) ClStore.setAuto(card, true);
             saveState();
         } else if (el.dataset.field === 'check') {

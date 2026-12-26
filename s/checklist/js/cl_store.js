@@ -2,6 +2,7 @@
  * localStorage 'maple_util_checklist'        = 보드 · 카드 · 항목 · 배치
  *   { version, activeBoard, boards: [{ id, name, cards: [{ id, type, title, color, reset, auto, x, y, w, h, items: [항목] }] }] }
  *   auto: 자동초기화를 켠 시각(ms, 꺼짐 = null)
+ *   resetDate: 초기화 주기가 지정일(once)일 때 그날 0시(한국 시간)에 한 번만 초기화, 'YYYY-MM-DD' (없으면 null)
  *   항목: 체크형 { id, type: 'check', text } / 숫자형 { id, type: 'count', text, max }
  * localStorage 'maple_util_checklist_checks' = 체크 상태 (배치와 따로 저장)
  *   { [카드 id]: { resetAt: 마지막으로 초기화 버튼 누른 시각(ms, 없으면 null), done: { [항목 id]: 체크형 true / 숫자형 입력한 수 } } }
@@ -30,7 +31,36 @@
         daily: { name: '일일', desc: '매일 00:00 (한국 시간)' },
         thu: { name: '주간', desc: '매주 목요일 00:00 (한국 시간)' },
         monthly: { name: '월간', desc: '매월 말일 24:00 (한국 시간)' },
+        once: { name: '지정일', desc: '고른 날짜 00:00 (한국 시간)에 한 번만' },
     };
+
+    const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+    // 'YYYY-MM-DD' 그날 0시(한국 시간) → ms, 형식이 틀리면 null
+    function dateAt(date) {
+        if (typeof date !== 'string' || !DATE_RE.test(date)) return null;
+        const ms = new Date(date + 'T00:00:00+09:00').getTime();
+        return Number.isFinite(ms) ? ms : null;
+    }
+
+    // 내일 날짜 (한국 시간) 'YYYY-MM-DD': 지정일을 처음 고를 때 기본값
+    function tomorrow() {
+        return new Date(Date.now() + 9 * 3600000 + 86400000).toISOString().slice(0, 10);
+    }
+
+    // 다음 초기화 시각(ms), 없으면 null (지정일이 지났거나 날짜 없음)
+    function nextResetAt(card) {
+        if (card.reset !== 'once') return Reset.nextReset(card.reset).getTime();
+        const at = dateAt(card.resetDate);
+        return at && at > Date.now() ? at : null;
+    }
+
+    // 가장 최근 초기화 시각(ms), 없으면 0 (지정일이 아직 안 옴)
+    function periodStartAt(card) {
+        if (card.reset !== 'once') return Reset.periodStartAt(card.reset);
+        const at = dateAt(card.resetDate);
+        return at && at <= Date.now() ? at : 0;
+    }
 
     const MAX_DIGITS = 3;        // 숫자형 입력 · 최대치 자릿수 (1 ~ 999)
     const DEFAULT_MAX = 10;
@@ -89,6 +119,7 @@
                 color: has(COLORS, c.color) ? c.color : 'gold',
                 reset: has(RESETS, c.reset) ? c.reset : 'thu',   // 없어진 종류(초기화 없음 · 다른 요일)는 주간으로
                 auto: Number.isInteger(c.auto) && c.auto > 0 ? c.auto : null,
+                resetDate: dateAt(c.resetDate) ? c.resetDate : null,
                 ...ClLayout.fit(c),
                 items: list(c.items)
                     .map((i) => normalizeItem(i, id(i.id)))
@@ -135,7 +166,7 @@
 
     const resetAtOf = (checks, card) => (checks[card.id] && checks[card.id].resetAt) || null;
 
-    // 자동초기화 켜기 · 끄기, 주기를 바꿀 때도 켠 시각을 새로 (지난 주기 기준으로 바로 비우지 않게)
+    // 자동초기화 켜기 · 끄기, 주기 · 지정일을 바꿀 때도 켠 시각을 새로 (지난 주기 기준으로 바로 비우지 않게)
     function setAuto(card, on) {
         card.auto = on ? Date.now() : null;
     }
@@ -146,7 +177,7 @@
         state.boards.forEach((b) => b.cards.forEach((c) => {
             if (!c.auto) return;
             const last = Math.max(c.auto, resetAtOf(checks, c) || 0);
-            if (last < Reset.periodStartAt(c.reset)) {
+            if (last < periodStartAt(c)) {
                 resetCard(checks, c);
                 changed = true;
             }
@@ -201,6 +232,7 @@
 
     window.ClStore = {
         KEY, CHECKS_KEY, COLORS, RESETS, MAX_DIGITS,
+        dateAt, tomorrow, nextResetAt,
         newItem, newBoard, newCard, load,
         saveState: (state) => write(KEY, state),
         saveChecks: (checks) => write(CHECKS_KEY, checks),
